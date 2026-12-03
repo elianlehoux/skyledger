@@ -1,0 +1,8 @@
+﻿Atualizado em: 2026-11-28
+"ICAO Empresa Aérea";"Número Voo";"Código Autorização (DI)";"Código Tipo Linha";"ICAO Aeródromo Origem";"ICAO Aeródromo Destino";"Partida Prevista";"Partida Real";"Chegada Prevista";"Chegada Real";"Situação Voo";"Código Justificativa"
+"PLM";"0504";"2";"I";"TBPB";"SBGR";"2020-06-01 20:55:00";"null";"2020-06-02 03:00:00";"null";"NÃO INFORMADO";"N/A"
+"PLM";"0504";"2";"I";"SBGR";"SUMU";"2020-06-02 04:00:00";"null";"2020-06-02 06:30:00";"null";"NÃO INFORMADO";"N/A"
+"LTG";"8471";"0";"G";"SBPA";"SBKP";"2020-06-01 17:00:00";"2020-06-01 17:01:00";"2020-06-01 18:30:00";"2020-06-01 18:38:00";"REALIZADO";"N/A"
+"AZU";"4878";"0";"N";"SBVT";"SBCF";"2020-06-02 07:05:00";"2020-06-02 06:56:00";"2020-06-02 08:35:00";"2020-06-02 08:16:00";"REALIZADO";"N/A"
+"AZU";"4163";"0";"N";"SBKP";"SBRJ";"2020-06-03 13:50:00";"2020-06-03 13:43:00";"2020-06-03 14:55:00";"2020-06-03 14:34:00";"REALIZADO";"N/A"
+"QTR";"0774";"0";"X";"SBGR";"OTHH";"2020-06-03 01:20:00";"2020-06-03 01:48:00";"2020-06-03 16:50:00";"2020-06-03 16:34:00";"REALIZADO";"N/A"

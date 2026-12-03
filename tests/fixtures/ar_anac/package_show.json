@@ -1,0 +1,26 @@
+{
+ "success": true,
+ "result": {
+  "name": "aterrizajes-y-despegues-procesados-por-la-administracion-nacional-de-aviacion-civil-anac",
+  "resources": [
+   {
+    "format": "CSV",
+    "id": "5b80d9c7-2436-5213-b5a1-4d328cdb3f33",
+    "last_modified": "2026-11-24T18:44:14.700753",
+    "metadata_modified": "2026-11-26T09:00:19.658976",
+    "name": "Aterrizajes y despegues procesados por ANAC en el año 2026",
+    "size": null,
+    "url": "https://datos.transporte.gob.ar/dataset/21038a1a-c3c7-4494-b76a-3a2a8fbb83b5/resource/7b6d0103-0a69-4c67-aed9-33cb58ae12f5/download/202610-informe-ministerio-vf-actualiz.csv"
+   },
+   {
+    "format": "CSV",
+    "id": "fc19fd3f-6bd9-5ca9-8d80-ae9a63d6c6a7",
+    "last_modified": "2026-12-02T18:51:12.125011",
+    "metadata_modified": "2026-12-03T09:03:33.139446",
+    "name": "Aterrizajes y despegues procesados por ANAC en el año 2019",
+    "size": null,
+    "url": "https://datos.transporte.gob.ar/dataset/21038a1a-c3c7-4494-b76a-3a2a8fbb83b5/resource/d39e99eb-f170-4d92-889a-4088b90c7678/download/201912-informe-ministerio-actualizado-dic-final.csv"
+   }
+  ]
+ }
+}
