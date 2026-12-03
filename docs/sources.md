@@ -229,7 +229,7 @@ Transporte, datos.transporte.gob.ar, licencia CC‑BY 4.0."
 - Licence: public domain (attribution appreciated).
 
 ### 3.2 Argentina aerodromes (ANAC MADHEL via IDE Transporte)
-- `https://ide.transporte.gob.ar/geoserver/idera/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=idera:aerodromos_helipuertos&maxFeatures=3000&outputFormat=application%2Fjson`
+- `https://ide.transporte.gob.ar/geoserver/idera/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=idera:aerodromos_helipuertos&maxFeatures=5000&outputFormat=application%2Fjson`
 - 588 features; fields: `denominaci`, `tipo`, `provincia`, `codigo_oa` (ICAO), `trigrama_a`
   (ANAC local code), `codigo_iat` (IATA, often null), `trafico`, `lat`, `lon`…
 - Licence on datos.gob.ar: "Other (Open)".
@@ -273,3 +273,27 @@ Additional rules found while checking keys against real data:
 - `ar_anac_movements` has 26 byte-identical rows in 2026. They are kept (two school flights
   can share minute, airport and an anonymous aircraft); `movement_id` = hash of the raw row +
   its occurrence number in the file.
+
+## 5. Findings while building the connectors (Phase 2)
+
+- **VRA timestamp formats**: besides `%Y-%m-%d %H:%M:%S` and the old `%d/%m/%Y %H:%M`,
+  some recent files write `%Y-%m-%d %H:%M:%S.000000000`. All three are accepted; any other
+  value fails the resource with "unparseable timestamps" (nothing is written).
+- **VRA `Situação Voo`** has a third value, `NÃO INFORMADO` (e.g. 2020-06) → status
+  `not_reported`.
+- **ANAC Argentina aerodrome catalog**:
+  - The WFS layer (`ide.transporte.gob.ar`) has 9 features whose coordinates lost their
+    decimal point (e.g. `-34315`). Out-of-range coordinates become null; they are not guessed.
+  - The geoserver sends an incomplete TLS chain: the leaf certificate without the Let's
+    Encrypt `YR2` intermediate. macOS clients fill the gap themselves, but Python/OpenSSL
+    and Linux CI reject it. TLS verification stays on.
+  - Fallback: the same catalog as a CSV on datos.transporte.gob.ar ("Lista de Aeropuertos",
+    `aeropuertos_detalle.csv`, CC-BY-4.0, last updated 2022-06, 693 aerodromes). That file
+    publishes `latitud` and `longitud` swapped. The parser checks which column holds
+    Argentine latitudes (-21 to -56) rather than assuming.
+- **Live check (2026-12-03, `--min-year 2026`)**:
+  - 12 resources in about 3 minutes; a second run takes about 3 s and downloads no data
+    files.
+  - 852,271 VRA flights; 464k AR movements; 2026 so far: 113.7M passengers in BR, 28.0M in AR.
+  - Every AR movement's airport resolves to an ICAO code. 6.3% of the other ends stay null
+    (numeric ANAC codes with no published mapping).
