@@ -116,3 +116,16 @@ def reference() -> Reference:
     return build_reference(
         FIXTURES / "reference" / "airports.csv", FIXTURES / "reference" / "ar_aerodromos.geojson"
     )
+
+
+@pytest.fixture(scope="session")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Settings:
+    """A data folder built once from every fixture source. Do not modify it."""
+    settings = Settings(data_dir=tmp_path_factory.mktemp("built"), http_retries=1)
+    web = FakeWeb(default_pages())
+    with HttpClient(settings, transport=httpx.MockTransport(web.handler)) as http:
+        from aerolatam.pipeline import Pipeline
+
+        report = Pipeline(settings, http=http, now=NOW).update()
+    assert report.ok, [s.errors for s in report.sources]
+    return settings
