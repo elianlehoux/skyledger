@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import ClassVar
 
 import polars as pl
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from aerolatam.http import Downloaded, HttpClient
 from aerolatam.reference import Reference
@@ -39,6 +39,19 @@ class SourceFormatError(ValueError):
         self.problems = list(problems)
         lines = "\n".join(f"  - {p}" for p in self.problems)
         super().__init__(f"{resource}: source format changed:\n{lines}")
+
+
+_SAFE_NAME = re.compile(r"[\w.\- ]+")
+_SAFE_KEY = re.compile(r"[a-z0-9_]+/[\w\-]+")
+
+
+def safe_filename(name: str, default: str) -> str:
+    """Last path segment of a (URL-decoded) name, or ``default`` if it is not a plain name.
+
+    Names come from remote listings and APIs, so they must never reach outside the cache.
+    """
+    base = name.replace("\\", "/").rsplit("/", 1)[-1]
+    return base if _SAFE_NAME.fullmatch(base) and base.strip(". ") else default
 
 
 class Resource(BaseModel):
@@ -55,6 +68,20 @@ class Resource(BaseModel):
     last_modified: str | None = None
     etag: str | None = None
     size: int | None = None
+
+    @field_validator("key")
+    @classmethod
+    def _plain_key(cls, value: str) -> str:
+        if not _SAFE_KEY.fullmatch(value):
+            raise ValueError(f"resource key must look like 'dataset/period': {value!r}")
+        return value
+
+    @field_validator("filename")
+    @classmethod
+    def _plain_filename(cls, value: str) -> str:
+        if safe_filename(value, "") != value:
+            raise ValueError(f"unsafe file name: {value!r}")
+        return value
 
     @property
     def fingerprint(self) -> tuple[str, str | None, str | None, int | None]:
@@ -99,6 +126,8 @@ class Source(ABC):
     def download(self, resource: Resource, cache_dir: Path) -> Downloaded:
         """Fetch ``resource`` into the raw cache (one file per resource key)."""
         dest = cache_dir / resource.key / resource.filename
+        if not dest.resolve().is_relative_to((cache_dir / resource.key).resolve()):
+            raise ValueError(f"{resource.key}: download path escapes the cache: {dest}")
         return self.http.download(resource.url, dest)
 
     @abstractmethod

@@ -33,6 +33,7 @@ from aerolatam.sources.base import (
     parse_count,
     parse_decimal,
     read_delimited,
+    safe_filename,
     stable_hash,
 )
 
@@ -102,7 +103,7 @@ class ArgentinaANAC(Source):
                     key=f"ar_anac_movements/{year}",
                     dataset="ar_anac_movements",
                     url=url,
-                    filename=unquote(Path(urlparse(url).path).name) or f"{year}.csv",
+                    filename=safe_filename(unquote(urlparse(url).path), f"{year}.csv"),
                     year=year,
                     last_modified=item.get("last_modified") or item.get("metadata_modified"),
                     size=int(item["size"]) if item.get("size") else None,

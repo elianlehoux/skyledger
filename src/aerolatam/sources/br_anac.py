@@ -35,6 +35,7 @@ from aerolatam.sources.base import (
     parse_count,
     parse_decimal,
     read_delimited,
+    safe_filename,
     stable_hash,
 )
 
@@ -186,7 +187,7 @@ class BrazilANAC(Source):
                             key=f"br_anac_vra/{year}-{month:02d}",
                             dataset="br_anac_vra",
                             url=urljoin(month_url, href),
-                            filename=unquote(href),
+                            filename=safe_filename(unquote(href), f"VRA_{year}{month:02d}.csv"),
                             year=year,
                             month=month,
                             last_modified=modified,
