@@ -60,6 +60,9 @@ class Manifest(BaseModel):
     version: int = MANIFEST_VERSION
     updated_at: datetime | None = None
     reference: ReferenceState | None = None
+    release: str | None = Field(
+        default=None, description="Tag of the prebuilt release these tables came from, if any."
+    )
     resources: dict[str, ResourceState] = Field(default_factory=dict)
 
     @classmethod

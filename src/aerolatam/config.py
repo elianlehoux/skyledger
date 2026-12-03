@@ -42,6 +42,11 @@ class Settings(BaseModel):
     user_agent: str = Field(
         default=f"aerolatam/{__version__} (+https://github.com/aerolatam/aerolatam)",
     )
+    release_repo: str = Field(
+        default="aerolatam/aerolatam",
+        pattern=r"^[\w.-]+/[\w.-]+$",
+        description="GitHub repository whose 'data-*' releases hold the prebuilt dataset.",
+    )
     min_year: int | None = Field(
         default=None,
         description="Ignore source resources for years before this one (faster updates).",
