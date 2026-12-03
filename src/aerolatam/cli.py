@@ -109,6 +109,14 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from aerolatam.mcp_server import build_server  # imports the MCP SDK only when needed
+
+    server = build_server(_settings(args), sql_timeout=args.timeout, sql_max_rows=args.max_rows)
+    server.run("stdio")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aerolatam", description=__doc__)
     parser.add_argument("--data-dir", type=Path, help="data folder (env AEROLATAM_DATA_DIR)")
@@ -137,6 +145,11 @@ def build_parser() -> argparse.ArgumentParser:
     query.add_argument("--format", choices=["table", "csv", "json"], default="table")
     query.add_argument("--max-rows", type=int, default=1000, help="row cap (default 1000)")
     query.set_defaults(func=cmd_query)
+
+    mcp = sub.add_parser("mcp", help="serve the tables to AI assistants over MCP (stdio)")
+    mcp.add_argument("--timeout", type=float, default=10.0, help="run_sql time limit (s)")
+    mcp.add_argument("--max-rows", type=int, default=1000, help="run_sql row cap")
+    mcp.set_defaults(func=cmd_mcp)
     return parser
 
 
