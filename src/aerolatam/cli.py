@@ -1,4 +1,4 @@
-"""Command line: ``aerolatam update``, ``aerolatam sources``."""
+"""Command line: ``aerolatam update``, ``aerolatam sources``, ``aerolatam query``."""
 
 from __future__ import annotations
 
@@ -9,8 +9,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+import polars as pl
+
 from aerolatam.config import Settings
+from aerolatam.http import HttpClient
 from aerolatam.pipeline import Pipeline, UpdateReport, coverage
+from aerolatam.query import Database, QueryError
+from aerolatam.release import ReleaseError, download_prebuilt
 from aerolatam.sources import REGISTRY
 
 
@@ -45,7 +50,20 @@ def _report_json(report: UpdateReport) -> str:
 
 
 def cmd_update(args: argparse.Namespace) -> int:
-    pipeline = Pipeline(_settings(args))
+    settings = _settings(args)
+    if args.prebuilt:
+        if args.countries:
+            print("--countries cannot be used with --prebuilt", file=sys.stderr)
+            return 2
+        with HttpClient(settings) as http:
+            try:
+                result = download_prebuilt(settings, http, tag=args.tag, force=args.force)
+            except ReleaseError as exc:
+                print(f"ERROR {exc}", file=sys.stderr)
+                return 1
+        print(f"prebuilt {result.tag}: {result.status} ({result.files} files)")
+        return 0
+    pipeline = Pipeline(settings)
     report = pipeline.update(args.countries, force=args.force)
     if args.report:
         Path(args.report).write_text(_report_json(report) + "\n", encoding="utf-8")
@@ -70,6 +88,27 @@ def cmd_sources(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_query(args: argparse.Namespace) -> int:
+    sql = sys.stdin.read() if args.sql == "-" else args.sql
+    with Database(_settings(args)) as db:
+        try:
+            result = db.query_limited(sql, max_rows=args.max_rows)
+        except QueryError as exc:
+            print(f"ERROR {exc}", file=sys.stderr)
+            return 1
+    frame = result.frame
+    if args.format == "csv":
+        sys.stdout.write(frame.write_csv())
+    elif args.format == "json":
+        sys.stdout.write(frame.write_json() + "\n")
+    else:
+        with pl.Config(tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=60, tbl_width_chars=200):
+            print(frame)
+    if result.truncated:
+        print(f"(first {args.max_rows} rows; use --max-rows for more)", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aerolatam", description=__doc__)
     parser.add_argument("--data-dir", type=Path, help="data folder (env AEROLATAM_DATA_DIR)")
@@ -84,10 +123,20 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--cache-dir", type=Path, help="raw file cache (env AEROLATAM_CACHE_DIR)")
     update.add_argument("--force", action="store_true", help="reprocess everything")
     update.add_argument("--report", type=Path, help="write a JSON report to this file")
+    update.add_argument(
+        "--prebuilt", action="store_true", help="install the prebuilt dataset from GitHub"
+    )
+    update.add_argument("--tag", help="prebuilt release tag (default: newest data-* release)")
     update.set_defaults(func=cmd_update)
 
     sources = sub.add_parser("sources", help="list sources, licenses and local coverage")
     sources.set_defaults(func=cmd_sources)
+
+    query = sub.add_parser("query", help="run SQL over the local tables (DuckDB dialect)")
+    query.add_argument("sql", help="SQL text, or - to read it from stdin")
+    query.add_argument("--format", choices=["table", "csv", "json"], default="table")
+    query.add_argument("--max-rows", type=int, default=1000, help="row cap (default 1000)")
+    query.set_defaults(func=cmd_query)
     return parser
 
 
