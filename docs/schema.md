@@ -8,6 +8,7 @@
 * ``*_source`` columns keep the identifier exactly as the source published it (a code
   or, for some sources, a name). They are part of the primary keys so that rows stay
   stable even when a code cannot be mapped to ICAO/IATA yet.
+  An empty string means the source left that field blank.
 * Every timestamp is timezone-aware UTC (``Datetime("us", "UTC")``).
 * A field the source does not provide is ``null``. Values are never invented.
 
@@ -27,17 +28,17 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `airline_source` | String | no |  |  | Airline identifier exactly as published by the source (code or name). '0' or empty in some sources for general aviation. |
 | `airline_icao` | String | yes |  | `^[A-Z]{3}$` | Airline ICAO designator. |
 | `airline_iata` | String | yes |  | `^[A-Z0-9]{2}$` | Airline IATA designator. |
-| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table. |
+| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table, else as published by the source. |
 | `origin_source` | String | no |  |  | Origin airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
-| `origin_icao` | String | yes |  | `^[A-Z0-9]{4}$` | Origin airport ICAO code. |
+| `origin_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Origin airport ICAO code. |
 | `origin_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Origin airport IATA code. |
 | `destination_source` | String | no |  |  | Destination airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
-| `destination_icao` | String | yes |  | `^[A-Z0-9]{4}$` | Destination airport ICAO code. |
+| `destination_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Destination airport ICAO code. |
 | `destination_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Destination airport IATA code. |
 | `market` | String | no |  | one of `domestic`, `international` | Domestic or international, relative to source_country. |
 | `service` | String | no |  | one of `scheduled`, `non_scheduled`, `non_revenue`, `general_aviation`, `training`, `state`, `aerial_work`, `other` | Normalized type of operation. |
 | `service_raw` | String | no |  |  | Type of operation exactly as labelled by the source (e.g. 'NÃO REGULAR', 'Vuelo Escuela'). |
-| `flights` | Int64 | no | flights | ≥ 0 | Flights (take-offs) operated in the month. |
+| `flights` | Int64 | yes | flights | ≥ 0 | Flights (take-offs) operated in the month; null when the source does not report it. |
 | `seats` | Int64 | yes | seats | ≥ 0 | Seats offered. |
 | `passengers` | Int64 | yes | passengers | ≥ 0 | Passengers carried, paying + non-paying. |
 | `passengers_paid` | Int64 | yes | passengers | ≥ 0 | Paying passengers only. |
@@ -65,20 +66,20 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `airline_source` | String | no |  |  | Airline identifier exactly as published by the source (code or name). '0' or empty in some sources for general aviation. |
 | `airline_icao` | String | yes |  | `^[A-Z]{3}$` | Airline ICAO designator. |
 | `airline_iata` | String | yes |  | `^[A-Z0-9]{2}$` | Airline IATA designator. |
-| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table. |
+| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table, else as published by the source. |
 | `flight_number` | String | no |  |  | Flight number without airline prefix, as published (leading zeros kept). |
 | `origin_source` | String | no |  |  | Origin airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
-| `origin_icao` | String | yes |  | `^[A-Z0-9]{4}$` | Origin airport ICAO code. |
+| `origin_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Origin airport ICAO code. |
 | `origin_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Origin airport IATA code. |
 | `destination_source` | String | no |  |  | Destination airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
-| `destination_icao` | String | yes |  | `^[A-Z0-9]{4}$` | Destination airport ICAO code. |
+| `destination_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Destination airport ICAO code. |
 | `destination_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Destination airport IATA code. |
 | `market` | String | yes |  | one of `domestic`, `international` | Domestic or international, relative to source_country. |
 | `scheduled_departure_utc` | Datetime(time_unit='us', time_zone='UTC') | yes |  |  | Scheduled departure time (UTC). |
 | `actual_departure_utc` | Datetime(time_unit='us', time_zone='UTC') | yes |  |  | Actual departure time (UTC). |
 | `scheduled_arrival_utc` | Datetime(time_unit='us', time_zone='UTC') | yes |  |  | Scheduled arrival time (UTC). |
 | `actual_arrival_utc` | Datetime(time_unit='us', time_zone='UTC') | yes |  |  | Actual arrival time (UTC). |
-| `status` | String | no |  | one of `operated`, `cancelled` | Whether the flight was operated or cancelled. |
+| `status` | String | no |  | one of `operated`, `cancelled`, `not_reported` | Whether the flight was operated, cancelled or not reported. |
 | `line_type_raw` | String | yes |  |  | Source line-type code (VRA 'Código Tipo Linha'). |
 | `authorization_code_raw` | String | yes |  |  | Source authorization code (VRA 'Código Autorização (DI)'). |
 | `justification_code_raw` | String | yes |  |  | Source delay/cancellation reason code (VRA 'Código Justificativa'). |
@@ -101,10 +102,10 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `movement_time_utc` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | Time of the movement (UTC). |
 | `movement_type` | String | no |  | one of `takeoff`, `landing` | Take-off or landing. |
 | `airport_source` | String | no |  |  | Reporting airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
-| `airport_icao` | String | yes |  | `^[A-Z0-9]{4}$` | Reporting airport ICAO code. |
+| `airport_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Reporting airport ICAO code. |
 | `airport_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Reporting airport IATA code. |
 | `other_airport_source` | String | yes |  |  | Other-end airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
-| `other_airport_icao` | String | yes |  | `^[A-Z0-9]{4}$` | Other-end airport ICAO code. |
+| `other_airport_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Other-end airport ICAO code. |
 | `other_airport_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Other-end airport IATA code. |
 | `market` | String | no |  | one of `domestic`, `international` | Domestic or international, relative to source_country. |
 | `service` | String | no |  | one of `scheduled`, `non_scheduled`, `non_revenue`, `general_aviation`, `training`, `state`, `aerial_work`, `other` | Normalized type of operation. |
@@ -112,7 +113,7 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `airline_source` | String | no |  |  | Airline identifier exactly as published by the source (code or name). '0' or empty in some sources for general aviation. |
 | `airline_icao` | String | yes |  | `^[A-Z]{3}$` | Airline ICAO designator. |
 | `airline_iata` | String | yes |  | `^[A-Z0-9]{2}$` | Airline IATA designator. |
-| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table. |
+| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table, else as published by the source. |
 | `aircraft_type` | String | yes |  |  | Aircraft type as published (e.g. 'AIB-A320-232'). |
 | `registration` | String | yes |  |  | Aircraft registration, when published. |
 | `passengers` | Int64 | yes | passengers | ≥ 0 | Passengers on board for this movement. Per-airport figure: a domestic flight counts at both ends. |
@@ -129,7 +130,7 @@ Primary key: `airport_id`.
 | Column | Type | Null | Unit | Constraints | Description |
 |---|---|---|---|---|---|
 | `airport_id` | String | no |  |  | Stable identifier: the OurAirports 'ident' (equals ICAO when one exists). |
-| `icao` | String | yes |  | `^[A-Z0-9]{4}$` | ICAO location indicator. |
+| `icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | ICAO location indicator. |
 | `iata` | String | yes |  | `^[A-Z0-9]{3}$` | IATA code. |
 | `name` | String | no |  |  | Airport name. |
 | `city` | String | yes |  |  | Municipality served. |

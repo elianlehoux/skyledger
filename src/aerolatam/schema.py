@@ -12,6 +12,7 @@ Conventions
 * ``*_source`` columns keep the identifier exactly as the source published it (a code
   or, for some sources, a name). They are part of the primary keys so that rows stay
   stable even when a code cannot be mapped to ICAO/IATA yet.
+  An empty string means the source left that field blank.
 * Every timestamp is timezone-aware UTC (``Datetime("us", "UTC")``).
 * A field the source does not provide is ``null``. Values are never invented.
 """
@@ -52,6 +53,7 @@ class Service(StrEnum):
 class FlightStatus(StrEnum):
     OPERATED = "operated"
     CANCELLED = "cancelled"
+    NOT_REPORTED = "not_reported"  # VRA "NÃO INFORMADO"
 
 
 class MovementType(StrEnum):
@@ -69,7 +71,7 @@ def _values(enum: type[StrEnum]) -> tuple[str, ...]:
 
 
 # Code formats, applied to non-null values only.
-AIRPORT_ICAO = r"^[A-Z0-9]{4}$"
+AIRPORT_ICAO = r"^[A-Z][A-Z0-9]{3}$"  # letter first: rejects numeric national codes
 AIRPORT_IATA = r"^[A-Z0-9]{3}$"
 AIRLINE_ICAO = r"^[A-Z]{3}$"
 AIRLINE_IATA = r"^[A-Z0-9]{2}$"
@@ -191,7 +193,11 @@ def _airline_columns() -> tuple[Column, ...]:
         ),
         Column("airline_icao", pl.String(), "Airline ICAO designator.", pattern=AIRLINE_ICAO),
         Column("airline_iata", pl.String(), "Airline IATA designator.", pattern=AIRLINE_IATA),
-        Column("airline_name", pl.String(), "Airline name from the aerolatam reference table."),
+        Column(
+            "airline_name",
+            pl.String(),
+            "Airline name from the aerolatam reference table, else as published by the source.",
+        ),
     )
 
 
@@ -277,7 +283,11 @@ ROUTE_MONTHLY = Table(
         *_airport_columns("destination", "Destination"),
         _market(),
         *_service(),
-        _count("flights", "Flights (take-offs) operated in the month.", "flights", nullable=False),
+        _count(
+            "flights",
+            "Flights (take-offs) operated in the month; null when the source does not report it.",
+            "flights",
+        ),
         _count("seats", "Seats offered.", "seats"),
         _count("passengers", "Passengers carried, paying + non-paying.", "passengers"),
         _count("passengers_paid", "Paying passengers only.", "passengers"),
@@ -345,7 +355,7 @@ FLIGHTS = Table(
         Column(
             "status",
             pl.String(),
-            "Whether the flight was operated or cancelled.",
+            "Whether the flight was operated, cancelled or not reported.",
             nullable=False,
             allowed=_values(FlightStatus),
         ),

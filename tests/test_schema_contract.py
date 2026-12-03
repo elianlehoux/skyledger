@@ -119,11 +119,12 @@ def test_naive_timestamp_is_rejected() -> None:
         ({"market": "cabotage"}, "market: values outside"),
         ({"service": "REGULAR"}, "service: values outside"),
         ({"origin_icao": "GRU"}, "origin_icao: values not matching"),
+        ({"origin_icao": "2278"}, "origin_icao: values not matching"),
         ({"destination_iata": "saez"}, "destination_iata: values not matching"),
         ({"airline_icao": "JE"}, "airline_icao: values not matching"),
         ({"source_country": "BRA"}, "source_country: values not matching"),
         ({"airline_source": None}, "airline_source: 1 null value(s)"),
-        ({"flights": None}, "flights: 1 null value(s)"),
+        ({"service_raw": None}, "service_raw: 1 null value(s)"),
     ],
 )
 def test_value_rules(overrides: dict[str, Any], fragment: str) -> None:
