@@ -1,0 +1,265 @@
+# Data sources — Phase 0 research
+
+Research date: **2026-12-03**. Everything below was verified by actually downloading
+files (or byte ranges of them) from this environment, unless marked **UNVERIFIED**.
+
+## Summary
+
+| ID | Country | Dataset | Grain | Access | Format | Coverage | Update / lag | License | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| `br_anac_stats` | BR | Dados Estatísticos do Transporte Aéreo | month × airline × O/D × nature × flight group | Direct HTTP (file listing) | CSV `;`, UTF‑8 BOM (full file) / Latin‑1 (per‑year files) | 2000‑01 → 2026‑10 | Monthly (~day 20); file regenerated daily; ~1–2 months lag | CC‑BY (dados.gov.br) | ✅ downloadable |
+| `br_anac_vra` | BR | Voo Regular Ativo (VRA) | one row per scheduled/operated flight leg | Direct HTTP (file listing) | CSV `;` UTF‑8 BOM (+ JSON twin) | 2000‑01 → 2026‑10 | Monthly, ~day 28 of following month (~1 month lag); old months get re‑published | CC‑BY (dados.gov.br) | ✅ downloadable |
+| `ar_anac_movements` | AR | Aterrizajes y despegues procesados por ANAC | one row per landing/take‑off movement | CKAN API (`datos.transporte.gob.ar`, mirrored on `datos.gob.ar`) | CSV `;` UTF‑8 | 2019‑01 → 2026‑10 | Monthly (yearly file replaced in place); last 2–3 months PROVISORIO | CC‑BY‑4.0 | ✅ downloadable |
+| `ar_yvera_conectividad` | AR | Conectividad Aérea (Min. Turismo, from ANAC SIAC) | month × route × airline (aggregated) | CKAN (`datos.yvera.gob.ar`) | CSV | 2017 → ~2026‑07 | Irregular (last 2026‑08‑26) | CC‑BY‑4.0 | ⛔ **blocked**: Cloudflare bot challenge (HTTP 403) |
+| `ref_ourairports` | — | OurAirports `airports.csv` | airport | Direct HTTP (GitHub Pages mirror) | CSV `,` UTF‑8 | global | Nightly | Public domain | ✅ |
+| `ref_ar_aerodromos` | AR | Aeródromos y helipuertos (ANAC/MADHEL) | aerodrome | WFS GeoJSON (`ide.transporte.gob.ar`) | GeoJSON | 588 AR aerodromes | Irregular (2026‑10‑20) | "Other (Open)" | ✅ |
+| `ref_wikidata_airlines` | — | Wikidata airlines (P230 ICAO, P229 IATA) | airline | SPARQL | CSV/JSON | ~3.6k airlines with ICAO | live | CC0 | ✅ (ambiguous codes, see below) |
+
+---
+
+## 1. Brazil — ANAC
+
+ANAC hosts a plain nginx‑style directory listing at
+`https://sistemas.anac.gov.br/dadosabertos/` — no auth, supports `HEAD`, `Range`,
+`Last-Modified` and `ETag`. This is the path to scrape.
+
+> `dados.gov.br` lists both datasets (licence **Creative Commons Attribution / `cc-by`**),
+> but its API (`/api/3/action/*`, `/api/publico/*`) answers **HTTP 401** to anonymous
+> scripted clients. We use dados.gov.br only as the licence of record, not for downloads.
+
+### 1.1 `br_anac_stats` — Dados Estatísticos do Transporte Aéreo
+
+**URLs**
+
+- Full history, one file (preferred):
+  `https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/Dados%20Estat%C3%ADsticos%20do%20Transporte%20A%C3%A9reo/Dados_Estatisticos.csv`
+  — 362 MB, `Last-Modified: Thu, 03 Dec 2026 04:14:05 GMT` (regenerated daily even when
+  the content does not change → must compare by content checksum, not by date).
+  Same folder has JSON split by decade (`Dados_Estatisticos_2021_a_2030.json`, 222 MB…).
+- Per year (smaller, good for incremental updates):
+  `https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/dados-estatisticos/2026.csv/@@download/file`
+  (8.3 MB, weak ETag). 2000–2022 live under inconsistent paths
+  (`.../arquivos/base-de-dados-divididas-por-ano/resumo_anual_YYYY.csv/@@download/file` and
+  `.../dados-estatisticos/resumo_anual_YYYY.csv/@@download/file`) → discover by parsing
+  the hrefs on `https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/dados-estatisticos`.
+- Landing page: <https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/dados-estatisticos>
+
+**Format quirks**
+
+| | Full file `Dados_Estatisticos.csv` | Per‑year `YYYY.csv` |
+|---|---|---|
+| Encoding | UTF‑8 with BOM | **ISO‑8859‑1** |
+| Line 1 | `Atualizado em: 2026-12-03` (skip) | header |
+| Header style | `"EMPRESA_SIGLA"` (snake, quoted) | `EMPRESA (SIGLA)` (spaces/parentheses, accents) |
+| Quoting | all fields quoted | none |
+| Separator / EOL | `;` / CRLF | `;` / CRLF |
+| Decimals | comma (`409,08`) | comma |
+| Missing | `""` | empty |
+
+**Columns** (38; full‑file names; per‑year names are the same words with spaces/parentheses)
+
+| Column | Meaning | Unit / values |
+|---|---|---|
+| `EMPRESA_SIGLA` | Airline code — **ICAO 3‑letter in almost all rows**; seen `1ED` (non‑ICAO) | text |
+| `EMPRESA_NOME` | Airline legal name, upper case (`JETSMART AIRLINES S.A - ARGENTINA`) | text |
+| `EMPRESA_NACIONALIDADE` | `BRASILEIRA` / `ESTRANGEIRA` | enum |
+| `ANO`, `MES` | Year, month (1–12) | int |
+| `AEROPORTO_DE_ORIGEM_SIGLA` / `_DESTINO_SIGLA` | Airport **ICAO** code (`SBGR`, `KJFK`); origin sometimes empty in 2000 rows | text |
+| `…_NOME`, `…_UF`, `…_REGIAO`, `…_PAIS`, `…_CONTINENTE` | Airport name / BR state / BR region / country (PT) / continent (PT) | text |
+| `NATUREZA` | `DOMÉSTICA` / `INTERNACIONAL` | enum |
+| `GRUPO_DE_VOO` | `REGULAR` / `NÃO REGULAR` / `IMPRODUTIVO` (non‑revenue: ferry, positioning) | enum |
+| `PASSAGEIROS_PAGOS`, `PASSAGEIROS_GRATIS` | Paying / free passengers | pax |
+| `CARGA_PAGA_KG`, `CARGA_GRATIS_KG`, `CORREIO_KG`, `BAGAGEM_KG` | Cargo paid / free, mail, baggage | kg |
+| `ASK`, `RPK`, `ATK`, `RTK` | Available seat‑km, revenue pax‑km, available tonne‑km, revenue tonne‑km | km‑based |
+| `COMBUSTIVEL_LITROS` | Fuel | litres |
+| `DISTANCIA_VOADA_KM` | Total distance flown in the month on that row (**sum over flights, not route distance**) | km |
+| `DECOLAGENS` | Take‑offs (= flights) | count |
+| `CARGA_PAGA_KM`, `CARGA_GRATIS_KM`, `CORREIO_KM` | Cargo/mail × km | kg·km |
+| `ASSENTOS` | Seats offered | seats |
+| `PAYLOAD` | Payload capacity offered | kg |
+| `HORAS_VOADAS` | Block/flight hours (decimal comma) | hours |
+
+2026 profile: 32,409 rows Jan–Oct; 115 airline codes; 18,982 domestic / 13,427 international;
+REGULAR 20,605 / NÃO REGULAR 7,955 / IMPRODUTIVO 3,849.
+
+**Notes for the schema**
+
+- Grain matches `route_monthly` almost 1:1. Rows are **segment‑level (O/D of the flight
+  stage)**, keyed by airline × origin × destination × month × NATUREZA × GRUPO_DE_VOO.
+- No IATA codes anywhere → IATA comes from reference tables.
+- Route distance = `DISTANCIA_VOADA_KM / DECOLAGENS` (when DECOLAGENS > 0), or great‑circle
+  from airport coordinates. To decide.
+- ANAC warns raw data can differ from its official reports, and some months have known
+  outliers flagged on the landing page.
+- Same airline brand can appear with two codes (JetSMART: `JAT` Chile, `JES` Argentina).
+
+**Citation**: "Fonte: Agência Nacional de Aviação Civil (ANAC) — Dados Estatísticos do
+Transporte Aéreo, https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/dados-estatisticos,
+licença CC‑BY."
+
+### 1.2 `br_anac_vra` — Voo Regular Ativo
+
+**URL pattern** (discover by listing, do **not** construct names):
+`https://sistemas.anac.gov.br/dadosabertos/Voos%20e%20opera%C3%A7%C3%B5es%20a%C3%A9reas/Voo%20Regular%20Ativo%20(VRA)/{YYYY}/{MM - MêsPT}/VRA_*.csv`
+
+- Folder names: `01 - Janeiro` … `12 - Dezembro` (accent in `03 - Março`).
+- File names are inconsistent: `VRA_202610.csv` (recent) vs `VRA_20156.csv`, `VRA_20041.csv`
+  (old, month not zero‑padded).
+- Future‑month folders exist but are empty (`2026/11`, `2026/12`).
+- Each month ~6–13 MB CSV (JSON twin ~3× bigger). Old months get republished
+  (e.g. 2024/08 modified 2026‑10‑02) → incremental updates must re‑check every month via
+  listing date + size, and checksum.
+- Landing page: <https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/historico-de-voos>.
+  Code dictionaries: a gov.br page (since Apr‑2020, the page body didn't render for scripts)
+  and IAC 1504 PDF (before Apr‑2020): <https://pergamum.anac.gov.br/pergamum/vinculos/IAC1504.pdf>.
+
+**Format**: UTF‑8 BOM, line 1 `Atualizado em: YYYY-MM-DD` (skip), `;`, all quoted, CRLF.
+
+**Columns** (12, same since 2000):
+
+| Column | Meaning | Values seen |
+|---|---|---|
+| `ICAO Empresa Aérea` | Airline ICAO | `GLO`, `TAP`, `CCA`… |
+| `Número Voo` | Flight number (string, keep leading zeros) | `1695`, `0005` |
+| `Código Autorização (DI)` | Authorisation type code | `0`, `2`, `7`… **meaning UNVERIFIED** |
+| `Código Tipo Linha` | Line type | 2026‑10: `N` 70,019 · `I` 13,993 · `G` 1,949 · `C` 1,169; older files also `E`, `R` |
+| `ICAO Aeródromo Origem` / `Destino` | Airports ICAO | |
+| `Partida Prevista`, `Partida Real`, `Chegada Prevista`, `Chegada Real` | Scheduled/actual times | **two formats**: `2026-10-15 20:00:00` (recent) and `01/06/2015 14:58` (old). Empty as `""` **or the literal string `null`** |
+| `Situação Voo` | `REALIZADO` / `CANCELADO` | 2026‑10: 84,465 / 2,665 |
+| `Código Justificativa` | Delay/cancel reason code | `N/A` in all of 2026‑10; `XS` etc. in older data |
+
+Tipo Linha meaning (**UNVERIFIED, from memory of the pre‑2020 dictionary — to confirm**):
+N = domestic mixed, C = domestic cargo, I = international mixed, G = international cargo,
+R = regional, E = special, H = sub‑regional, L = postal, X = extra.
+
+**⚠️ Timezone — not documented on the page.** Inference from the data (2026‑10, domestic
+scheduled departures by hour): low at 00–01h and peaks at 08h and 17h. That pattern only
+makes sense in **Brasília local time**, not UTC (in UTC the evening bank 21–22h local would
+show up as a peak at 00–01h). Flights to/from abroad (TAP LPPT→SBSG 13:40→21:15 = 7h35)
+are consistent with a single clock for both ends, not with each airport's local time.
+**Working assumption: all four timestamps are in America/Sao_Paulo** (with Brazilian DST
+up to 2019) and get converted to UTC. Needs your confirmation or an official source.
+
+**Citation**: "Fonte: ANAC — Voo Regular Ativo (VRA), https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/historico-de-voos, licença CC‑BY."
+
+---
+
+## 2. Argentina — ANAC
+
+ANAC Argentina publishes no other machine‑readable traffic data of its own:
+`argentina.gob.ar/anac/estadisticas` only shows safety‑reporting (PNSO) dashboards;
+`datos.anac.gob.ar` is a default nginx page. Traffic data comes through the Transport and
+Tourism CKAN portals.
+
+### 2.1 `ar_anac_movements` — Aterrizajes y despegues procesados por ANAC
+
+- CKAN dataset: `https://datos.transporte.gob.ar/api/3/action/package_show?id=21038a1a-c3c7-4494-b76a-3a2a8fbb83b5`
+  (harvested to `datos.gob.ar` as `aterrizajes-y-despegues-procesados-por-la-administracion-nacional-de-aviacion-civil-anac`).
+- One **resource per year**, 2019–2026. Resource IDs are stable, but **the download filename
+  changes each month** (e.g. `.../download/202610-informe-ministerio-vf-actualiz.csv`) → always
+  resolve URLs through `package_show`; use `last_modified` + HTTP `ETag`/`Last-Modified`.
+- Old years are still re‑uploaded (2019 on 2026‑12‑02; 2020–2025 on 2026‑04‑06).
+- Size: 2026 Jan–Oct = 52 MB, 463,994 rows.
+- Licence: **CC‑BY‑4.0**. Publisher: Secretaría de Transporte (data by ANAC).
+
+**Format**: UTF‑8 (no BOM), `;`, unquoted, CRLF. Numbers with decimal comma in some years
+(`167,00`, `83,50`).
+
+**Columns** (12; **2026 adds a 13th, `Matrícula`**, between `Aeronave` and `Pasajeros`):
+
+| Column | Meaning (from CKAN data dictionary) |
+|---|---|
+| `Fecha UTC` | Date, `DD/MM/YYYY`, **UTC** |
+| `Hora UTC` | Time `H:MM`, **UTC** (dictionary notes Argentina is UTC‑3) |
+| `Clase de Vuelo (todos los vuelos)` | `Regular`, `No Regular`, `Vuelo Privado con Matrícula Nacional/Extranjera`, `Vuelo Escuela`, `Vuelo Oficial Nacional/Extranjero`, `Vuelo de Adiestramiento`, `Trabajo Aéreo` |
+| `Clasificación Vuelo` | `Doméstico` / `Internacional` (2019: `Domestico`, no accent) |
+| `Tipo de Movimiento` | `Despegue` / `Aterrizaje` (2019: upper case) |
+| `Aeropuerto` | Argentine airport where the movement happened — **ANAC 3‑letter local code, NOT IATA** (`AER` = Aeroparque/SABE/AEP, `SIS` = Resistencia/SARE/RES, `DOZ` = Mendoza/SAME/MDZ) |
+| `Origen / Destino` | Other end: ANAC local code for domestic, **ICAO** for foreign airports; ~7% of international rows hold **numeric codes** (`2278`, `3073`…) of unknown meaning |
+| `Aerolinea Nombre` | Airline **name only** (no ICAO/IATA); `0` for general aviation (146k rows in 2026); ~1,000 distinct strings |
+| `Aeronave` | Aircraft type (`AIB-A320-232`), often `0` |
+| `Matrícula` (2026 only) | Registration |
+| `Pasajeros` | Passengers on that movement. Domestic flights are recorded at both ends |
+| `PAX` | Boarding passes: for domestic = `Pasajeros / 2` (can be `83,50`); use for country totals |
+| `Calidad dato` | `DEFINITIVO` / `PROVISORIO` (last 2–3 months) |
+
+2026 profile: Regular 290,909; Doméstico 354,004 / Internacional 109,990; top airports
+AER, EZE, MOR, FDO, CBA, DOZ.
+
+**Notes for the schema**
+
+- **No flight number, no scheduled time, no seats, no cargo, no airline code.**
+  So it fits neither `flights` nor `route_monthly` directly:
+  - `route_monthly` can be built by aggregating departures (`Despegue`) for domestic
+    (to avoid counting each flight twice), plus both directions for international, with
+    `flights` = count of movements, `passengers` = `Pasajeros` of the departure row,
+    `seats`/`cargo_kg`/`mail_kg`/`distance_km` = `null`.
+  - A per‑movement table (`movements`) is the honest raw form. Fitting it into `flights`
+    would mean pairing take‑offs with landings, which is heuristic.
+- Airport mapping coverage (2026 movement codes → ICAO): OurAirports `local_code` 99.78%
+  of rows, ANAC aerodrome WFS `trigrama_a` 99.76%, both together **99.84%**
+  (unmapped: `RAT`, `HAL`, `MLE`, `HDH`… → curated seed table).
+- Airlines must be resolved **by name** → curated alias table (`AEROLINEAS ARGENTINAS SA`
+  → ARG/AR, `FB LÍNEAS AÉREAS - FLYBONDI` → FBZ/FO, `JETSMART AIRLINES S.A.` → JES/WJ…).
+
+**Citation**: "Fuente: Administración Nacional de Aviación Civil (ANAC) vía Secretaría de
+Transporte, datos.transporte.gob.ar, licencia CC‑BY 4.0."
+
+### 2.2 `ar_yvera_conectividad` — Conectividad Aérea (blocked)
+
+- CKAN dataset on `datos.gob.ar` (`conectividad-aerea`), resources on `datos.yvera.gob.ar`:
+  `base_microdatos.csv` (aggregated frequencies), `vuelos_asientos_pasajeros.csv` (by day),
+  `rutas_por_mes.csv`, `aerolineas_por_trimestre.csv`, `aeropuertos.csv`, plus a PDF data sheet.
+- Content per description: flights, **seats**, passengers, routes and airlines from ANAC SIAC,
+  2017 → present. **It would fill the gaps of 2.1 (seats, 2017–2018).**
+- **Every download returns HTTP 403 with a Cloudflare "Just a moment…" JS challenge.**
+  I did not try to bypass it. Options: you send me sample files to use as fixtures, or we
+  leave this source for v2.
+
+---
+
+## 3. Reference data
+
+### 3.1 OurAirports
+- `https://davidmegginson.github.io/ourairports-data/airports.csv` (12.8 MB, rebuilt nightly).
+- Columns: `id, ident, type, name, latitude_deg, longitude_deg, elevation_ft, continent,
+  iso_country, iso_region, municipality, scheduled_service, icao_code, iata_code, gps_code,
+  local_code, home_link, wikipedia_link, keywords`.
+- `local_code` holds the ANAC Argentina trigram for AR airports (`SABE` → `AER`).
+- Licence: public domain (attribution appreciated).
+
+### 3.2 Argentina aerodromes (ANAC MADHEL via IDE Transporte)
+- `https://ide.transporte.gob.ar/geoserver/idera/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=idera:aerodromos_helipuertos&maxFeatures=3000&outputFormat=application%2Fjson`
+- 588 features; fields: `denominaci`, `tipo`, `provincia`, `codigo_oa` (ICAO), `trigrama_a`
+  (ANAC local code), `codigo_iat` (IATA, often null), `trafico`, `lat`, `lon`…
+- Licence on datos.gob.ar: "Other (Open)".
+
+### 3.3 Airlines
+- No official ICAO/IATA airline register is published openly by either agency.
+- **Wikidata** (CC0) via SPARQL: 3,631 entities with ICAO (P230), plus IATA (P229).
+  Codes are re‑used over time (`JAT` = JetSMART *and* Jat Airways; `JES` = JetSMART Argentina
+  *and* Jes Air), so it can only seed a **curated** table, not be joined blindly.
+- Plan: `reference/airlines.csv` curated by hand for LatAm carriers (+ per‑source alias
+  table), with Wikidata only as a helper to fill it.
+
+---
+
+## 4. Open questions (need your decision before Phase 1)
+
+1. **VRA timezone**: OK to treat VRA timestamps as `America/Sao_Paulo` local time (inferred,
+   not documented)? Or do you have an official source?
+2. **Argentina table shape**: add a `movements` table (raw take‑offs/landings) and derive
+   `route_monthly` from it with `seats/cargo/mail/distance = null`? Or force it into
+   `flights`?
+3. **Yvera "Conectividad Aérea"** is blocked from here. Can you download
+   `rutas_por_mes.csv` / `base_microdatos.csv` in a browser and pass them to me as fixtures?
+   Or do we skip it for v1?
+4. **Brazil stats ingestion**: full 362 MB file (simple, always consistent) or per‑year files
+   (small, incremental, but Latin‑1 and different headers)? Recommendation: per‑year for
+   `update`, full file only for the first backfill.
+5. **`service_type`**: BR gives `NATUREZA` × `GRUPO_DE_VOO` (incl. `IMPRODUTIVO`); AR gives 9
+   `Clase de Vuelo` values incl. private/school/government flights. Proposal: two columns
+   `market` (`domestic`/`international`) and `service` (`scheduled`/`non_scheduled`/`non_revenue`/`general_aviation`/`other`),
+   and keep the source's raw value in `service_raw`.
+6. **Passengers**: BR splits paid/free. Proposal: `passengers` = paid + free, plus
+   `passengers_paid` (null for AR).
