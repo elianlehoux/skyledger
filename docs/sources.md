@@ -244,22 +244,32 @@ Transporte, datos.transporte.gob.ar, licencia CC‑BY 4.0."
 
 ---
 
-## 4. Open questions (need your decision before Phase 1)
+## 4. Decisions (2026-12-03)
 
-1. **VRA timezone**: OK to treat VRA timestamps as `America/Sao_Paulo` local time (inferred,
-   not documented)? Or do you have an official source?
-2. **Argentina table shape**: add a `movements` table (raw take‑offs/landings) and derive
-   `route_monthly` from it with `seats/cargo/mail/distance = null`? Or force it into
-   `flights`?
-3. **Yvera "Conectividad Aérea"** is blocked from here. Can you download
-   `rutas_por_mes.csv` / `base_microdatos.csv` in a browser and pass them to me as fixtures?
-   Or do we skip it for v1?
-4. **Brazil stats ingestion**: full 362 MB file (simple, always consistent) or per‑year files
-   (small, incremental, but Latin‑1 and different headers)? Recommendation: per‑year for
-   `update`, full file only for the first backfill.
-5. **`service_type`**: BR gives `NATUREZA` × `GRUPO_DE_VOO` (incl. `IMPRODUTIVO`); AR gives 9
-   `Clase de Vuelo` values incl. private/school/government flights. Proposal: two columns
-   `market` (`domestic`/`international`) and `service` (`scheduled`/`non_scheduled`/`non_revenue`/`general_aviation`/`other`),
-   and keep the source's raw value in `service_raw`.
-6. **Passengers**: BR splits paid/free. Proposal: `passengers` = paid + free, plus
-   `passengers_paid` (null for AR).
+1. **VRA timezone**: timestamps are read as `America/Sao_Paulo` local time (Brazilian DST
+   included up to 2019) and converted to UTC. Assumption inferred from the data, flagged in
+   the connector docstring; revisit if ANAC documents otherwise.
+2. **Argentina**: raw take-offs/landings go to a dedicated `movements` table. `route_monthly`
+   is derived from it: domestic = take-off rows only (each flight counted once), international
+   = take-offs (outbound) and landings (inbound). `seats`, `cargo_kg`, `mail_kg`,
+   `passengers_paid`, `distance_flown_km` are `null`. Nothing goes into `flights`.
+3. **Conectividad Aérea (Turismo)**: out of v1 (blocked by Cloudflare). Roadmap item.
+4. **Brazil stats**: ingest the **per-year** files only (one format, small, incremental).
+   The 362 MB full file is not used.
+5. **Service type**: `market` (`domestic`/`international`) + `service`
+   (`scheduled`, `non_scheduled`, `non_revenue`, `general_aviation`, `training`, `state`,
+   `aerial_work`, `other`) + the source label in `service_raw`.
+6. **Passengers**: `passengers` = paid + free; `passengers_paid` separately (null for AR).
+
+Additional rules found while checking keys against real data:
+
+- `br_anac_stats` key (airline, month, origin, destination, NATUREZA, GRUPO_DE_VOO) is unique
+  in 2026 (32,409 rows, 0 duplicates).
+- `br_anac_vra` has source-side duplicates: 21 keys in 2026-10 (airline, flight number,
+  origin, destination, scheduled departure) appear twice with *different* content (times
+  cross-joined between two days, or the same flight both `REALIZADO` and `CANCELADO`).
+  Dedup rule: keep `REALIZADO` over `CANCELADO`, then the row whose actual departure is
+  closest to the scheduled one; the number of dropped rows is recorded in the manifest.
+- `ar_anac_movements` has 26 byte-identical rows in 2026. They are kept (two school flights
+  can share minute, airport and an anonymous aircraft); `movement_id` = hash of the raw row +
+  its occurrence number in the file.
