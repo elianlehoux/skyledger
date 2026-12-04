@@ -52,7 +52,9 @@ KEY_COLUMN = "freq,unit,tra_meas,airp_pr\\TIME_PERIOD"
 MEASURES = {"CAF_PAS": "flights", "ST_PAS": "seats", "PAS_BRD": "passengers"}
 _TABLE = re.compile(r"^avia_par_([a-z]{2})$")
 _MONTH = re.compile(r"^\d{4}-\d{2}$")
-_VALUE = re.compile(r"^(\d+)(?: [a-z]+)?$")  # "1234", "1234 b" (flagged); ":" is missing
+_VALUE = re.compile(
+    r"^(\d+)(?: [a-z]+)?$"
+)  # "1234", "1234 b" (flagged); ":" or ": c" (confidential) is missing
 _PAIR = re.compile(r"^([A-Z]{2})_([A-Z0-9]{4})_([A-Z]{2})_([A-Z0-9]{4})$")
 
 log = logging.getLogger(__name__)
@@ -178,7 +180,9 @@ class EurostatRoutes(Source):
         months = [c for c in raw.columns if _MONTH.match(c)]
         long = rows.unpivot(
             index=["tra_meas", "airp_pr"], on=months, variable_name="period", value_name="raw"
-        ).filter(pl.col("raw").is_not_null() & (pl.col("raw").str.strip_chars() != ":"))
+        ).filter(
+            pl.col("raw").is_not_null() & ~pl.col("raw").str.strip_chars().str.starts_with(":")
+        )
         raw_value = pl.col("raw").str.strip_chars()
         long = long.with_columns(raw_value.str.extract(_VALUE.pattern, 1).alias("value"))
         bad = long.filter(pl.col("value").is_null())["raw"]
