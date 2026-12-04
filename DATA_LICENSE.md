@@ -15,6 +15,8 @@ counts.
 | `br_anac_stats` — Dados Estatísticos do Transporte Aéreo | Agência Nacional de Aviação Civil (ANAC), Brazil | Creative Commons Attribution (CC-BY) | dataset entry on dados.gov.br |
 | `br_anac_vra` — Voo Regular Ativo (VRA) | ANAC, Brazil | Creative Commons Attribution (CC-BY) | dataset entry on dados.gov.br |
 | `ar_anac_movements` — Aterrizajes y despegues procesados por ANAC | Administración Nacional de Aviación Civil (ANAC), Argentina, via the Secretaría de Transporte | CC-BY-4.0 | datos.transporte.gob.ar / datos.gob.ar |
+| `cl_jac_traffic` — Tráfico Aéreo | Junta de Aeronáutica Civil (JAC), Chile | CC0 1.0 (Creative Commons CCZero) | dataset entry on datos.gob.cl |
+| `co_aerocivil_traffic` — Tráfico por Equipo | Unidad Administrativa Especial de Aeronáutica Civil (Aerocivil), Colombia | CC BY-SA 4.0 | dataset entry on datos.gov.co |
 | `ref_ourairports` — airport codes and names | OurAirports | Public domain | ourairports.com |
 | `ref_ar_aerodromos` — Argentine aerodromes and heliports | ANAC Argentina / Ministerio de Transporte | "Other (Open)" | datos.gob.ar |
 
@@ -33,6 +35,10 @@ lines (also returned by `skyledger sources`, in the release notes and in every M
 - Fonte: Agência Nacional de Aviação Civil (ANAC) — Voo Regular Ativo (VRA), licença CC-BY.
 - Fuente: Administración Nacional de Aviación Civil (ANAC) vía Secretaría de Transporte
   (datos.transporte.gob.ar), licencia CC-BY 4.0.
+- Fuente: Junta de Aeronáutica Civil (JAC), Chile — Tráfico Aéreo, datos.gob.cl, licencia
+  CC0.
+- Fuente: Unidad Administrativa Especial de Aeronáutica Civil (Aerocivil), Colombia —
+  Tráfico por Equipo, datos.gov.co, licencia CC BY-SA 4.0.
 - Airport codes and names: OurAirports (public domain).
 - Aeródromos y helipuertos de Argentina (ANAC), datos.transporte.gob.ar.
 
@@ -48,6 +54,13 @@ CC-BY asks that changes be indicated. The published tables are not the original 
 - airports and airlines are resolved to ICAO/IATA codes with the reference tables above;
 - a few conflicting duplicate VRA rows are dropped, by the rule in `docs/sources.md`;
 - Argentine monthly routes (`route_monthly`) are aggregated from individual movements.
+- Chilean rows of one flight stage, and Colombian rows of one route flown with several
+  aircraft types, are added up; a negative Chilean cargo correction is left empty.
+
+**Share-alike.** The Colombian data is CC BY-SA 4.0: if you publish an adapted version of
+the `co_aerocivil_traffic` rows (for example a cleaned table), it must carry the same
+licence. Results such as charts or totals are usually fine with attribution; the licence
+text decides.
 
 Figures a source does not publish are left empty (`null`), never estimated. The original
 files can always be downloaded from the publishers.

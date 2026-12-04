@@ -45,9 +45,12 @@ A message such as `HTTP 503` means the site was down: nothing to fix, the next r
 
 ## Adding a country
 
-The roadmap lists Colombia (Aerocivil), Chile (JAC) and Mexico (AFAC); others are welcome.
-A country is one module in `src/skyledger/sources/`. Brazil (`br_anac.py`) and Argentina
-(`ar_anac.py`) are complete examples to copy from.
+Candidates already researched (Mexico, the EU through Eurostat, the US) are in
+[docs/expansion.md](docs/expansion.md); others are welcome. A country is one module in
+`src/skyledger/sources/`. Chile (`cl_jac.py`, a CKAN portal) and Colombia
+(`co_aerocivil.py`, a Socrata API) are short examples to copy from; Brazil (`br_anac.py`)
+and Argentina (`ar_anac.py`) show file listings, flight-level data and name-based airline
+matching.
 
 ### 1. Research the source
 
@@ -100,8 +103,8 @@ Helpers in `base.py` do most of the work: `read_delimited` and `check_header` (e
 header checks with "renamed to …?" hints), `map_labels` (source labels to canonical values,
 failing on unknown ones), `parse_count` and `parse_decimal` (numbers with decimal commas),
 `blank_to_null` and `stable_hash` (deterministic row ids). For codes,
-`reference.resolve_airports(..., codes=AirportCodes.ICAO or ALIAS_THEN_ICAO)`,
-`reference.resolve_airlines(..., codes=AirlineCodes.ICAO or NAME)` and
+`reference.resolve_airports(..., codes=AirportCodes.ICAO, IATA or ALIAS_THEN_ICAO)`,
+`reference.resolve_airlines(..., codes=AirlineCodes.ICAO, IATA or NAME)` and
 `reference.add_distance`.
 
 Then register the class in `REGISTRY` in `src/skyledger/sources/__init__.py`.

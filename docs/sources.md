@@ -11,6 +11,8 @@ files (or byte ranges of them) from this environment, unless marked **UNVERIFIED
 | `br_anac_vra` | BR | Voo Regular Ativo (VRA) | one row per scheduled/operated flight leg | Direct HTTP (file listing) | CSV `;` UTF‑8 BOM (+ JSON twin) | 2000‑01 → 2026‑10 | Monthly, ~day 28 of following month (~1 month lag); old months get re‑published | CC‑BY (dados.gov.br) | ✅ downloadable |
 | `ar_anac_movements` | AR | Aterrizajes y despegues procesados por ANAC | one row per landing/take‑off movement | CKAN API (`datos.transporte.gob.ar`, mirrored on `datos.gob.ar`) | CSV `;` UTF‑8 | 2019‑01 → 2026‑10 | Monthly (yearly file replaced in place); last 2–3 months PROVISORIO | CC‑BY‑4.0 | ✅ downloadable |
 | `ar_yvera_conectividad` | AR | Conectividad Aérea (Min. Turismo, from ANAC SIAC) | month × route × airline (aggregated) | CKAN (`datos.yvera.gob.ar`) | CSV | 2017 → ~2026‑07 | Irregular (last 2026‑08‑26) | CC‑BY‑4.0 | ⛔ **blocked**: Cloudflare bot challenge (HTTP 403) |
+| `cl_jac_traffic` | CL | Tráfico Aéreo (mensual + histórico), JAC | month × airline × flight stage (IATA) × domestic/international | CKAN API (`datos.gob.cl`) | CSV `;` UTF‑8, two files | 1984‑01 → 2026‑10 | Monthly (~day 20); historical file yearly | CC0 | ✅ downloadable (verified 2026‑12‑04) |
+| `co_aerocivil_traffic` | CO | Transporte Aéreo – Tráfico por Equipo, Aerocivil | month × airline (ICAO) × airport pair (IATA) × aircraft type × flight type | Socrata API (`datos.gov.co`, id `djjf-g4q4`) | CSV `,` UTF‑8, one query per year | 2020‑01 → 2026‑09 | Quarterly | CC BY‑SA 4.0 | ✅ downloadable (verified 2026‑12‑04) |
 | `ref_ourairports` | — | OurAirports `airports.csv` | airport | Direct HTTP (GitHub Pages mirror) | CSV `,` UTF‑8 | global | Nightly | Public domain | ✅ |
 | `ref_ar_aerodromos` | AR | Aeródromos y helipuertos (ANAC/MADHEL) | aerodrome | WFS GeoJSON (`ide.transporte.gob.ar`) | GeoJSON | 588 AR aerodromes | Irregular (2026‑10‑20) | "Other (Open)" | ✅ |
 | `ref_wikidata_airlines` | — | Wikidata airlines (P230 ICAO, P229 IATA) | airline | SPARQL | CSV/JSON | ~3.6k airlines with ICAO | live | CC0 | ✅ (ambiguous codes, see below) |
@@ -215,6 +217,114 @@ Transporte, datos.transporte.gob.ar, licencia CC‑BY 4.0."
 - **Every download returns HTTP 403 with a Cloudflare "Just a moment…" JS challenge.**
   I did not try to bypass it. Options: you send me sample files to use as fixtures, or we
   leave this source for v2.
+
+---
+
+## 2b. Chile — Junta de Aeronáutica Civil (JAC)
+
+Researched and verified on **2026‑12‑04** by downloading both files.
+
+### 2b.1 `cl_jac_traffic` — Tráfico Aéreo
+
+- CKAN package `trafico-aereo` on `datos.gob.cl`
+  (`https://datos.gob.cl/api/3/action/package_show?id=trafico-aereo`), organization
+  `junta_de_aeronautica_civil`. Licence **Creative Commons CCZero (`cc-zero`)**.
+- JAC documents the files at <https://jac-mtt.github.io/jac-docs/docs/series/trafico-aereo/>
+  (column meanings below come from there).
+- Two CSV resources (plus a KPI file and an Excel copy we do not use):
+  - `.../download/trafico.csv` — "Tráfico Aéreo Mensual", **2022‑01 → latest month**, ~4 MB,
+    updated around day 20 for the previous month.
+  - `.../download/trafico_historico.csv` — "Tráfico Aéreo Mensual Histórico", **1984‑01 →
+    2025‑12**, ~40 MB, 251k rows, updated yearly. JAC reprocessed the series from January
+    2022, so skyledger reads the historical file **only for years before 2022** and the
+    monthly file from 2022 (it fails loudly if the monthly file stops starting in 2022).
+- Format: UTF‑8 (no BOM), `;`, decimal point. Revisions are published every March.
+
+| Column | Meaning (JAC docs) | skyledger |
+|---|---|---|
+| `Año`, `Mes` | period | `year`, `month` |
+| `Cod_Operador`, `Operador`, `Grupo` | airline code (IATA for current airlines; numbers such as `31` in old years), name, group | `airline_source` (IATA resolution), name as fallback |
+| `ORIG_1`, `DEST_1` (+ `_N`, `_PAIS`) | stage origin/destination, **IATA**, directional | `origin_source`, `destination_source` |
+| `ORIG_2`, `DEST_2`, `OPER_2` | the same stage as a city pair (Chilean end first) with `LLEGAN`/`SALEN` | not used |
+| `NAC` | `NACIONAL` / `INTERNACIONAL` | `market` |
+| `PASAJEROS` | paying passengers | `passengers_paid`; `passengers` = `PASAJEROS + PAX_LIB` |
+| `PAX_LIB` | free passengers | (in `passengers`) |
+| `CARGA (Ton)` | total cargo, tonnes | `cargo_kg` (× 1000) |
+| `CAR_LIB` | free cargo, kg | not used (part of the total) |
+| `CORREO` | paying mail, kg | `mail_kg` |
+| `Distancia` | straight‑line distance | not used (skyledger computes `distance_km`) |
+
+**Not published**: flights, seats, flight type → `flights`, `seats` null; `service` =
+`other`, `service_raw` = `""`.
+
+**Quirks found**
+
+- One stage is often split over several rows (passengers in one, cargo in another): rows
+  with the same month, code, stage and market are **added up**.
+- Under code `JA`, 546 cargo rows of the 2022+ file appear twice, under `JETSMART` and
+  `JETSMART COLOMBIA` with identical figures (~3.6 kt of 2.08 Mt cargo). They are summed as
+  published; this may double‑count that cargo.
+- `PAX_LIB` (free passengers) is blank in ~57k rows before 2020 (none since). There the
+  total is unknown, so `passengers` is null and only `passengers_paid` is filled; use
+  `passengers_paid` for long Chilean series.
+- One negative cargo value (`UC`, SCL→BOG, 2024‑12, −1.73 t), a correction entry: stored
+  as null.
+- Old years use numeric operator and airport codes (`505`, `610`) and city codes (`NYC`,
+  `BUE`, `PAR`); they stay unresolved (null ICAO), with the source code kept.
+
+**Citation**: "Fuente: Junta de Aeronáutica Civil (JAC), Chile — Tráfico Aéreo,
+datos.gob.cl, licencia CC0."
+
+---
+
+## 2c. Colombia — Aerocivil
+
+Researched and verified on **2026‑12‑04** by downloading 2020, 2025 and 2026.
+
+### 2c.1 `co_aerocivil_traffic` — Transporte Aéreo – Tráfico por Equipo
+
+- Socrata dataset `djjf-g4q4` on `datos.gov.co`
+  (<https://www.datos.gov.co/d/djjf-g4q4>), publisher "Unidad Administrativa Especial de
+  Aeronáutica Civil - AEROCIVIL". Licence **Creative Commons Attribution | Share Alike 4.0
+  International**. Update frequency "Trimestral"; 2020‑01 → 2026‑09 at the time of writing,
+  ~225k rows.
+- Discovery: `GET https://www.datos.gov.co/resource/djjf-g4q4.json?$select=a_o&$group=a_o`
+  lists the years. Each year is downloaded as
+  `https://www.datos.gov.co/resource/djjf-g4q4.csv?$where=a_o='YYYY'&$order=:id&$limit=1000000`
+  (HEAD gives `ETag` and `Last-Modified`).
+- Format: UTF‑8, `,`, every field quoted.
+- Sister datasets, not used: `gb6w-ynu4` (Tráfico Origen‑Destino: passengers and cargo, no
+  flights or seats) and `jh8x-n6h6` (Operaciones aéreas acumuladas: operations per airport,
+  ICAO codes, from 2017).
+
+| Column | Meaning (dataset column descriptions) | skyledger |
+|---|---|---|
+| `a_o`, `mes` | period | `year`, `month` |
+| `sigla_empresa`, `nombre` | airline **ICAO** designator ("Sigla OACI"), name | `airline_source` (ICAO), name as fallback |
+| `origen`, `destino` (+ name, city, department, country, continent) | airports, **IATA** | `origin_source`, `destination_source` |
+| `tipo_de_equipo` | aircraft type (ICAO Doc 8643) | summed over |
+| `tipo_vuelo` | `R` Regular, `N` No Regular, `C` Charter, `T` Taxi Aéreo, `A` Adicional | `service`: scheduled / non_scheduled / non_scheduled / non_scheduled / other; `service_raw` = the letter |
+| `tr_fico` | `N` Nacional, `I` Internacional, `E` Especial | `market`: domestic / international / international |
+| `n_mero_de_vuelos` | flights | `flights` |
+| `sillas_ofrecidas` | seats for sale | `seats` |
+| `pasajeros_a_bordo` | **paying** passengers (free ones and infants excluded) | `passengers_paid`; `passengers` null |
+| `pasajeros_tr_nsito`, `carga_tr_nsito_kg` | same‑flight‑number through traffic | not used |
+| `carga_correo_a_bordo_kg` | cargo **and** mail together, kg | not used: `cargo_kg`, `mail_kg` null |
+| `horas_bloque`, `carga_ofrecida_kg` | block hours, cargo capacity | not used |
+
+**Quirks found**
+
+- One row per aircraft type: rows with the same month, airline, airport pair, traffic and
+  flight type are added up (86k rows → 66k routes over 2020/2025/2026).
+- `E` (Especial) rows are flights of Colombian operators that do not touch Colombia
+  (e.g. PTY→EIS, CCS→MAR); they are `international`.
+- ~136 airport codes are Aerocivil's own codes for small airfields (`9CU`, `7GV`), not IATA:
+  they stay unresolved. Some operator codes are not ICAO (`1AE`, `0EC`): `airline_icao`
+  null, name kept.
+- `pasajeros_a_bordo` is blank in 8 rows of 2020/2025/2026 → null.
+
+**Citation**: "Fuente: Unidad Administrativa Especial de Aeronáutica Civil (Aerocivil),
+Colombia — Tráfico por Equipo, datos.gov.co, licencia CC BY‑SA 4.0."
 
 ---
 
