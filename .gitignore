@@ -12,3 +12,5 @@ dist/
 .skyledger/
 *.parquet
 !tests/fixtures/**/*.parquet
+site/data/
+.claude/
