@@ -5,6 +5,7 @@ import re
 import tarfile
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -147,3 +148,53 @@ def test_no_release(target: Settings, client: HttpClient, web: FakeWeb) -> None:
         download_prebuilt(target, client)
     with pytest.raises(ReleaseError, match=re.escape("no release 'data-1999.01.01'")):
         download_prebuilt(target, client, tag="data-1999.01.01")
+
+
+def test_pack_command_detects_changes_and_writes_notes(
+    packed: dict[str, bytes],
+    built: Settings,
+    target: Settings,
+    client: HttpClient,
+    web: FakeWeb,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import json
+
+    from aerolatam import cli
+
+    def pack(settings: Settings, out: Path, *extra: str) -> dict[str, Any]:
+        assert cli.main(["--data-dir", str(settings.data_dir), "pack", str(out), *extra]) == 0
+        result: dict[str, Any] = json.loads(capsys.readouterr().out)
+        return result
+
+    first = pack(built, tmp_path / "a")
+    assert first["changed"] is True and first["previous"] is None
+    assert set(first["assets"]) == set(packed)
+    notes = (tmp_path / "a" / "RELEASE_NOTES.md").read_text()
+    assert "| `br_anac_vra` | BR | 2010-12 → 2026-10 | CC-BY |" in notes
+    assert "- Fuente: Administración Nacional de Aviación Civil (ANAC)" in notes
+    same = pack(built, tmp_path / "b", "--previous", str(tmp_path / "a" / "SHA256SUMS"))
+    assert same["changed"] is False
+
+    # a folder installed from a release compares itself with that release by default
+    publish(web, [serve(web, "data-2026.12.03", packed, "2026-12-03T06:00:00Z")])
+    download_prebuilt(target, client)
+    assert pack(target, tmp_path / "c")["changed"] is False
+    (target.reference_dir / "airlines.parquet").unlink()
+    assert cli.main(["--data-dir", str(target.data_dir), "pack", str(tmp_path / "d")]) == 0
+    assert json.loads(capsys.readouterr().out)["changed"] is True
+
+
+def test_release_notes_list_updates_failures_and_warnings(built: Settings) -> None:
+    from aerolatam.release import release_notes
+
+    notes = release_notes(
+        built,
+        update={"sources": [{"updated": ["br_anac_vra/2026-10"],
+                             "errors": ["ar_anac_movements: discovery failed: HTTP 500 — x"]}]},
+        check={"rows": {"flights": 24}, "warnings": ["WARNING periods: gap"]},
+    )  # fmt: skip
+    assert "Updated in this build: `br_anac_vra/2026-10`." in notes
+    assert "- ar_anac_movements: discovery failed: HTTP 500 — x" in notes
+    assert "Rows: 24 flights." in notes and "- WARNING periods: gap" in notes

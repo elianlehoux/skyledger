@@ -96,6 +96,68 @@ def pack_release(settings: Settings, out_dir: Path) -> list[Path]:
     return [*assets, out_dir / SUMS, out_dir / MANIFEST]
 
 
+def previous_sums(settings: Settings) -> Path | None:
+    """``SHA256SUMS`` of the prebuilt release the local data started from, if cached."""
+    tag = Manifest.load(settings.manifest_path).release
+    path = settings.raw_cache_dir / "prebuilt" / tag / SUMS if tag else None
+    return path if path is not None and path.exists() else None
+
+
+def same_files(sums: Path, other: Path) -> bool:
+    """True when two ``SHA256SUMS`` list the same files with the same contents."""
+    return _read_sums(sums) == _read_sums(other)
+
+
+def release_notes(
+    settings: Settings,
+    *,
+    update: dict[str, Any] | None = None,
+    check: dict[str, Any] | None = None,
+) -> str:
+    """Markdown body for a ``data-*`` release: coverage, licenses and what changed."""
+    from aerolatam.pipeline import coverage  # avoids an import cycle at module load
+    from aerolatam.sources import REGISTRY
+
+    spans = {row["dataset"]: row for row in coverage(settings).iter_rows(named=True)}
+    lines = [
+        "Prebuilt aerolatam tables, built from the official open data listed below.",
+        "",
+        "Install with `aerolatam update --prebuilt` (newest) or `--prebuilt --tag <tag>`.",
+        "",
+        "| Dataset | Country | Months | License | Source |",
+        "|---|---|---|---|---|",
+    ]
+    attributions = []
+    for source in REGISTRY.values():
+        for ds in source.datasets:
+            row = spans.get(ds.id)
+            months = f"{row['first_period']} → {row['last_period']}" if row else "not included"
+            lines.append(
+                f"| `{ds.id}` | {source.country} | {months} | {ds.license} | {ds.landing_page} |"
+            )
+            if row:
+                attributions.append(f"- {ds.attribution}")
+    lines += ["", "Reference tables: OurAirports (public domain), ANAC Argentina aerodromes."]
+    if check and check.get("rows"):
+        rows = ", ".join(f"{n:,} {t}" for t, n in check["rows"].items())
+        lines += ["", f"Rows: {rows}."]
+    if update:
+        updated = [key for s in update.get("sources", []) for key in s.get("updated", [])]
+        failed = [err for s in update.get("sources", []) for err in s.get("errors", [])]
+        if updated:
+            shown = ", ".join(f"`{k}`" for k in updated[:30])
+            more = f" and {len(updated) - 30} more" if len(updated) > 30 else ""
+            lines += ["", f"Updated in this build: {shown}{more}."]
+        if failed:
+            lines += ["", "Not updated (the previous data is kept):"]
+            lines += [f"- {err.splitlines()[0]}" for err in failed]
+    if check and check.get("warnings"):
+        lines += ["", "Data check warnings:"]
+        lines += [f"- {w}" for w in check["warnings"]]
+    lines += ["", "Attribution:", *attributions, ""]
+    return "\n".join(lines)
+
+
 # -- installing --------------------------------------------------------------
 
 

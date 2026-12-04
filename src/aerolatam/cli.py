@@ -8,6 +8,7 @@ import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 
@@ -16,7 +17,15 @@ from aerolatam.config import Settings
 from aerolatam.http import HttpClient
 from aerolatam.pipeline import Pipeline, UpdateReport, coverage
 from aerolatam.query import Database, QueryError
-from aerolatam.release import ReleaseError, download_prebuilt
+from aerolatam.release import (
+    SUMS,
+    ReleaseError,
+    download_prebuilt,
+    pack_release,
+    previous_sums,
+    release_notes,
+    same_files,
+)
 from aerolatam.sources import REGISTRY
 
 
@@ -128,6 +137,35 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _load_json(path: Path | None) -> dict[str, Any] | None:
+    if path is None or not path.exists():
+        return None
+    body: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return body
+
+
+def cmd_pack(args: argparse.Namespace) -> int:
+    settings = _settings(args)
+    try:
+        assets = pack_release(settings, args.out_dir)
+    except ReleaseError as exc:
+        print(f"ERROR {exc}", file=sys.stderr)
+        return 1
+    previous = args.previous or previous_sums(settings)
+    changed = previous is None or not same_files(args.out_dir / SUMS, previous)
+    notes = release_notes(
+        settings, update=_load_json(args.update_report), check=_load_json(args.check_report)
+    )
+    (args.out_dir / "RELEASE_NOTES.md").write_text(notes, encoding="utf-8")
+    result = {
+        "changed": changed,
+        "previous": str(previous) if previous else None,
+        "assets": [p.name for p in assets],
+    }
+    print(json.dumps(result))
+    return 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from aerolatam.mcp_server import build_server  # imports the MCP SDK only when needed
 
@@ -169,6 +207,13 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--json", type=Path, help="write the findings as JSON to this file")
     check.add_argument("--strict", action="store_true", help="fail on warnings too")
     check.set_defaults(func=cmd_check)
+
+    pack = sub.add_parser("pack", help="write the prebuilt release assets (for maintainers)")
+    pack.add_argument("out_dir", type=Path, help="folder for the assets and RELEASE_NOTES.md")
+    pack.add_argument("--previous", type=Path, help="SHA256SUMS to compare with")
+    pack.add_argument("--update-report", type=Path, help="JSON from update --report")
+    pack.add_argument("--check-report", type=Path, help="JSON from check --json")
+    pack.set_defaults(func=cmd_pack)
 
     mcp = sub.add_parser("mcp", help="serve the tables to AI assistants over MCP (stdio)")
     mcp.add_argument("--timeout", type=float, default=10.0, help="run_sql time limit (s)")
