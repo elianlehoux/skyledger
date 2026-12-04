@@ -198,3 +198,23 @@ def test_release_notes_list_updates_failures_and_warnings(built: Settings) -> No
     assert "Updated in this build: `br_anac_vra/2026-10`." in notes
     assert "- ar_anac_movements: discovery failed: HTTP 500 — x" in notes
     assert "Rows: 24 flights." in notes and "- WARNING periods: gap" in notes
+
+
+def test_github_token_is_sent_to_the_api_only(
+    packed: dict[str, bytes],
+    target: Settings,
+    web: FakeWeb,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple[str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((str(request.url), request.headers.get("authorization")))
+        return web.handler(request)
+
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    publish(web, [serve(web, "data-2026.12.03", packed, "2026-12-03T06:00:00Z")])
+    with HttpClient(target, transport=httpx.MockTransport(handler)) as http:
+        download_prebuilt(target, http)
+    assert seen[0] == (RELEASES, "Bearer t0ken")
+    assert all(auth is None for _, auth in seen[1:])

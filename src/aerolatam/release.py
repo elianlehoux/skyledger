@@ -14,6 +14,7 @@ good local data.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import tarfile
 from dataclasses import dataclass
@@ -163,8 +164,11 @@ def release_notes(
 
 def find_release(http: HttpClient, repo: str, tag: str | None = None) -> dict[str, Any]:
     """The newest published ``data-*`` release of ``repo`` (or the one named ``tag``)."""
+    # A token (set in GitHub Actions) avoids the low anonymous rate limit of shared runners.
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    headers = {"Authorization": f"Bearer {token}"} if token else None
     releases: list[dict[str, Any]] = http.get_json(
-        f"{GITHUB_API}/repos/{repo}/releases", params={"per_page": 100}
+        f"{GITHUB_API}/repos/{repo}/releases", params={"per_page": 100}, headers=headers
     )
     candidates = [
         r

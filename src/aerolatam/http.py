@@ -70,13 +70,17 @@ class HttpClient:
         self._sleep(self._settings.http_backoff * 2 ** (attempt - 1))
 
     def request(
-        self, method: str, url: str, params: dict[str, Any] | None = None
+        self,
+        method: str,
+        url: str,
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> httpx.Response:
         """Send a request, retrying transport errors and retryable statuses."""
         retries = self._settings.http_retries
         for attempt in range(1, retries + 1):
             try:
-                response = self._client.request(method, url, params=params)
+                response = self._client.request(method, url, params=params, headers=headers)
             except httpx.TransportError as exc:
                 if attempt == retries:
                     raise DownloadError(url, f"{type(exc).__name__}: {exc}") from exc
@@ -94,8 +98,13 @@ class HttpClient:
     def get_text(self, url: str, params: dict[str, Any] | None = None) -> str:
         return self.request("GET", url, params).text
 
-    def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
-        return self.request("GET", url, params).json()
+    def get_json(
+        self,
+        url: str,
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> Any:
+        return self.request("GET", url, params, headers).json()
 
     def download(self, url: str, dest: Path) -> Downloaded:
         """Stream ``url`` to ``dest`` atomically and return its checksum."""
