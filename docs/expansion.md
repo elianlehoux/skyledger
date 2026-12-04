@@ -38,12 +38,34 @@ Details of each in [sources.md](sources.md).
 Added as `eu_eurostat_routes` (`source_country` `EU`): monthly passengers, flights and seats
 per airport pair from the 35 `avia_par_<cc>` tables. See `docs/sources.md`, section 2d.
 
-### United States — BTS T‑100 (not verified)
+### Mexico — AFAC: blocked by licence (checked 2026‑12‑04)
 
-- The Bureau of Transportation Statistics publishes T‑100 segment and market data
-  (monthly, per carrier and airport pair, with seats, passengers, freight and mail) through
-  TranStats (<https://www.transtats.bts.gov/>). Downloads there go through a form, so an
-  automated path still has to be found and tested. Public domain (US government work).
+- The city-pair file (`sase-<month>-<year>-<date>.xlsx`, sheets `REG NAC`, `REG INT`,
+  `FLET NAC`, `FLET INT`: flights, passengers and cargo in kg per month) is published only
+  on gob.mx and only for the current year.
+- gob.mx's terms (<https://www.gob.mx/terminos>) allow downloading for personal,
+  non-commercial use only and forbid redistribution. No open-licence copy was found on
+  datos.gob.mx (where "Libre Uso MX" would apply). skyledger publishes its tables, so
+  Mexico is not added. If AFAC publishes the data on datos.gob.mx, it can be added quickly:
+  the 56 Mexican city names map one-to-one to airports (checked against OurAirports, e.g.
+  `SANTA LUCÍA` → MMSM, `DEL BAJIO` → MMLO); foreign cities would stay unresolved.
+
+### United States — BTS T‑100 (download verified 2026‑12‑04, not built yet)
+
+- T-100 Segment (All Carriers) can be downloaded without a browser: GET
+  `https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FMG&QO_fu146_anzr=Nv4%20Pn44vr45`,
+  then POST the same form back with its hidden `__VIEWSTATE`, `__EVENTVALIDATION` and
+  `__VIEWSTATEGENERATOR`, `cboGeography=All`, `cboYear`, `cboPeriod` (1–12 or `All`),
+  `btnDownload=Download` and one `on` per wanted field. The answer is a zip with
+  `T_T100_SEGMENT_ALL_CARRIER.csv` (August 2026: 48,649 rows, 0.6 MB zipped).
+- Fields used: `UNIQUE_CARRIER` (IATA-like), `UNIQUE_CARRIER_NAME`, `ORIGIN`/`DEST` (IATA),
+  `ORIGIN_COUNTRY`/`DEST_COUNTRY`, `YEAR`, `MONTH`, `CLASS` (F, G, L, P),
+  `DEPARTURES_PERFORMED`, `SEATS`, `PASSENGERS`, `FREIGHT`, `MAIL`. One row per aircraft
+  type, so rows must be added up. The page states "Latest Available Data: August 2026",
+  usable as the change marker. Public domain (US government work).
+- Still to do: a `download` override in the source (the pipeline only GETs URLs), check
+  the units of `FREIGHT`/`MAIL` and the meaning of each `CLASS` letter in BTS's own field
+  documentation before mapping them, and fixtures.
 
 ### Not researched yet
 
