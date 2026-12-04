@@ -6,10 +6,14 @@ from __future__ import annotations
 from skyledger.sources.ar_anac import ArgentinaANAC
 from skyledger.sources.base import Source
 from skyledger.sources.br_anac import BrazilANAC
+from skyledger.sources.cl_jac import ChileJAC
+from skyledger.sources.co_aerocivil import ColombiaAerocivil
 
 REGISTRY: dict[str, type[Source]] = {
     BrazilANAC.country: BrazilANAC,
     ArgentinaANAC.country: ArgentinaANAC,
+    ChileJAC.country: ChileJAC,
+    ColombiaAerocivil.country: ColombiaAerocivil,
 }
 
 __all__ = ["REGISTRY", "Source"]

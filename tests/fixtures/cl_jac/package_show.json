@@ -1,0 +1,47 @@
+{
+ "success": true,
+ "result": {
+  "name": "trafico-aereo",
+  "title": "Tráfico Aéreo",
+  "license_id": "cc-zero",
+  "license_title": "Creative Commons CCZero",
+  "resources": [
+   {
+    "id": "5ae38a87-bf7f-43e8-9174-16668715296b",
+    "name": "KPI de Oferta y Demanda (ASK y RPK)",
+    "format": "csv",
+    "url": "https://datos.gob.cl/dataset/934b4b83-4fd4-476f-b8b4-ec5aa7e9157f/resource/5ae38a87-bf7f-43e8-9174-16668715296b/download/kpi_oferta_demanda.csv",
+    "last_modified": "2026-11-16T19:28:40.405289",
+    "metadata_modified": "2026-11-25T17:12:07.125306",
+    "size": 205301
+   },
+   {
+    "id": "7a9c08ac-c36c-4b3f-b54a-e5a73536208e",
+    "name": "Tráfico Aéreo Mensual Histórico (1984 - 2025)",
+    "format": "csv",
+    "url": "https://datos.gob.cl/dataset/934b4b83-4fd4-476f-b8b4-ec5aa7e9157f/resource/7a9c08ac-c36c-4b3f-b54a-e5a73536208e/download/trafico_historico.csv",
+    "last_modified": "2026-07-15T15:48:03.822435",
+    "metadata_modified": "2026-08-17T16:29:54.883111",
+    "size": 39822985
+   },
+   {
+    "id": "23a54a1b-6234-4bfb-b45b-84fa147dc2ec",
+    "name": "Tráfico Aéreo Mensual",
+    "format": "csv",
+    "url": "https://datos.gob.cl/dataset/934b4b83-4fd4-476f-b8b4-ec5aa7e9157f/resource/23a54a1b-6234-4bfb-b45b-84fa147dc2ec/download/trafico.csv",
+    "last_modified": "2026-11-16T19:28:49.678988",
+    "metadata_modified": "2026-11-25T16:33:16.380347",
+    "size": 4147904
+   },
+   {
+    "id": "42a0ad09-6deb-4a58-9b5e-f9e585b3a821",
+    "name": "Tráfico Aéreo Mensual Excel",
+    "format": "xlsx",
+    "url": "https://datos.gob.cl/dataset/934b4b83-4fd4-476f-b8b4-ec5aa7e9157f/resource/42a0ad09-6deb-4a58-9b5e-f9e585b3a821/download/trafico.xlsx",
+    "last_modified": "2026-11-16T19:28:41.967652",
+    "metadata_modified": "2026-11-16T19:30:27.745789",
+    "size": 2650114
+   }
+  ]
+ }
+}

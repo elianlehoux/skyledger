@@ -23,6 +23,10 @@ from skyledger.reference.build import (
 )
 from skyledger.sources.ar_anac import CKAN_API, PACKAGE_ID
 from skyledger.sources.br_anac import STATS_PAGE, VRA_ROOT
+from skyledger.sources.cl_jac import CKAN_API as CL_CKAN_API
+from skyledger.sources.cl_jac import FILES as CL_FILES
+from skyledger.sources.cl_jac import PACKAGE_ID as CL_PACKAGE_ID
+from skyledger.sources.co_aerocivil import year_url, years_url
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -59,7 +63,11 @@ class FakeWeb:
 
     def downloads(self) -> list[str]:
         """GET requests for data files (not listings, pages or APIs)."""
-        return [u for m, u in self.requests if m == "GET" and u.endswith((".csv", "/file"))]
+        return [
+            u
+            for m, u in self.requests
+            if m == "GET" and (u.endswith((".csv", "/file")) or ".csv?" in u)
+        ]
 
 
 VRA_FILES = {
@@ -91,6 +99,14 @@ def default_pages() -> dict[str, bytes]:
     for resource in package["result"]["resources"]:
         year = resource["name"][-4:]
         pages[resource["url"]] = fixture_bytes("ar_anac", f"ar_{year}.csv")
+    pages[f"{CL_CKAN_API}?id={CL_PACKAGE_ID}"] = fixture_bytes("cl_jac", "package_show.json")
+    for resource in json.loads(pages[f"{CL_CKAN_API}?id={CL_PACKAGE_ID}"])["result"]["resources"]:
+        name = resource["url"].rsplit("/", 1)[-1]
+        if name in CL_FILES:
+            pages[resource["url"]] = fixture_bytes("cl_jac", name)
+    pages[years_url()] = fixture_bytes("co_aerocivil", "years.json")
+    for row in json.loads(pages[years_url()]):
+        pages[year_url(int(row["a_o"]))] = fixture_bytes("co_aerocivil", f"{row['a_o']}.csv")
     return pages
 
 

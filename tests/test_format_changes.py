@@ -18,12 +18,23 @@ from skyledger.http import HttpClient
 from skyledger.pipeline import Pipeline, UpdateReport
 from skyledger.sources.ar_anac import CKAN_API, PACKAGE_ID
 from skyledger.sources.br_anac import STATS_PAGE, VRA_ROOT
+from skyledger.sources.cl_jac import CKAN_API as CL_CKAN_API
+from skyledger.sources.cl_jac import PACKAGE_ID as CL_PACKAGE_ID
+from skyledger.sources.co_aerocivil import year_url, years_url
 from skyledger.storage import Manifest
-from tests.conftest import GOVBR, NOW, FakeWeb
+from tests.conftest import GOVBR, NOW, FakeWeb, fixture_bytes
 
 PACKAGE = f"{CKAN_API}?id={PACKAGE_ID}"
 STATS_2026 = f"{GOVBR}/2026.csv/@@download/file"
 VRA_2026_10 = f"{VRA_ROOT}2026/10%20-%20Outubro/VRA_202610.csv"
+CL_PACKAGE = f"{CL_CKAN_API}?id={CL_PACKAGE_ID}"
+CL_CURRENT = next(
+    r["url"]
+    for r in json.loads(fixture_bytes("cl_jac", "package_show.json"))["result"]["resources"]
+    if r["url"].endswith("/trafico.csv")
+)
+CO_YEARS = years_url()
+CO_2026 = year_url(2026)
 HTML_ERROR = b"<!DOCTYPE html><html><body><h1>Em manuten\xc3\xa7\xc3\xa3o</h1></body></html>"
 
 
@@ -66,6 +77,14 @@ def ckan(change: Callable[[dict[str, object]], None]) -> Callable[[FakeWeb], Non
 def rename_resources(package: dict[str, object]) -> None:
     for item in package["result"]["resources"]:  # type: ignore[index]
         item["name"] = "Movimientos"
+
+
+def drop_cl_historic(web: FakeWeb) -> None:
+    package = json.loads(web.pages[CL_PACKAGE])
+    package["result"]["resources"] = [
+        r for r in package["result"]["resources"] if "historico" not in r["url"]
+    ]
+    web.pages[CL_PACKAGE] = json.dumps(package).encode()
 
 
 def drop_result(package: dict[str, object]) -> None:
@@ -116,6 +135,26 @@ CASES: list[tuple[str, Callable[[FakeWeb], None], str, str, str]] = [
     ("ar rows longer than header", replace("AR_2026", b";Calidad dato", b""),
      "ar_anac", "ar_anac_movements/2026", "more fields than the header"),
     ("ar empty file", serve("AR_2026", b""), "ar_anac", "ar_anac_movements/2026", "the file is empty"),
+    # Chile
+    ("cl file removed from ckan", drop_cl_historic, "cl_jac", "cl_jac_traffic", "['historic']"),
+    ("cl ckan answers html", serve(CL_PACKAGE, HTML_ERROR), "cl_jac", "cl_jac_traffic", "not JSON"),
+    ("cl column renamed", replace(CL_CURRENT, b";PASAJEROS;", b";PAX_PAGO;"),
+     "cl_jac", "cl_jac_traffic/current", "missing column 'PASAJEROS'"),
+    ("cl new traffic type", replace(CL_CURRENT, b";NACIONAL;", b";CABOTAJE;"),
+     "cl_jac", "cl_jac_traffic/current", "CABOTAJE"),
+    ("cl html instead of csv", serve(CL_CURRENT, HTML_ERROR),
+     "cl_jac", "cl_jac_traffic/current", "HTML page instead of a CSV"),
+    # Colombia
+    ("co years api reshaped", serve(CO_YEARS, b'{"error": true}'),
+     "co_aerocivil", "co_aerocivil_traffic", "expected a list of years"),
+    ("co years column renamed", serve(CO_YEARS, b'[{"anio": "2026"}]'),
+     "co_aerocivil", "co_aerocivil_traffic", "no years listed"),
+    ("co column renamed", replace(CO_2026, b'"sillas_ofrecidas"', b'"sillas"'),
+     "co_aerocivil", "co_aerocivil_traffic/2026", "missing column 'sillas_ofrecidas'"),
+    ("co new flight type", replace(CO_2026, b'"C","N"', b'"X","N"'),
+     "co_aerocivil", "co_aerocivil_traffic/2026", "'X'"),
+    ("co html instead of csv", serve(CO_2026, HTML_ERROR),
+     "co_aerocivil", "co_aerocivil_traffic/2026", "HTML page instead of a CSV"),
 ]  # fmt: skip
 
 

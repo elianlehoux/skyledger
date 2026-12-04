@@ -101,7 +101,7 @@ def test_other_filters(db: Database) -> None:
     with pytest.raises(ValueError, match="market must be one of"):
         db.routes(market="Domestic")
     with pytest.raises(ValueError, match="unknown countries"):
-        db.routes(country="CL")
+        db.routes(country="UY")
 
 
 # -- airport traffic --------------------------------------------------------

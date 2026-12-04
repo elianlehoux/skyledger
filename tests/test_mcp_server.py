@@ -114,7 +114,7 @@ def test_airline_summary(server: MCPServer, db: Database) -> None:
     assert {a["airline_icao"] for a in body["airlines_matched"]} == {"ARG"}
     raw = db.routes(airline="ARG")
     assert sum(r["passengers"] for r in body["data"]) == raw["passengers"].sum()
-    assert sum(r["flights"] for r in body["monthly"]) == raw["flights"].sum()
+    assert sum(r["flights"] or 0 for r in body["monthly"]) == raw["flights"].sum()
     pairs = raw.select("source_country", "origin_source", "destination_source").n_unique()
     assert len(body["top_routes"]) == min(3, pairs)
     assert {r["market"] for r in body["data"]} <= {"domestic", "international"}
