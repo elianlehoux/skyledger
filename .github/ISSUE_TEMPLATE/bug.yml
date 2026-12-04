@@ -1,0 +1,16 @@
+name: Bug report
+description: Something in the SDK, CLI or MCP server does not work
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Commands, code and the full error message.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Environment
+      placeholder: macOS 15, Python 3.12, installed from git main

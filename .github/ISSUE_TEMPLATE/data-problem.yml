@@ -1,0 +1,24 @@
+name: Wrong or missing figure
+description: A number that does not match what the publisher reports
+labels: ["data"]
+body:
+  - type: textarea
+    id: query
+    attributes:
+      label: What you ran
+      description: The Python call, SQL query or question to the MCP server.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What skyledger returned, and what you expected
+      description: Include the publisher's figure and a link to where it is published.
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Data release
+      description: Output of `skyledger sources` or the `data-YYYY.MM.DD` release you installed.

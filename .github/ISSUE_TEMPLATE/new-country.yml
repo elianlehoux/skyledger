@@ -1,0 +1,42 @@
+name: Suggest a country or dataset
+description: Point to official open aviation data that skyledger could read
+labels: ["new source"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Links to the publisher's own page are what we need most. See
+        [docs/expansion.md](https://github.com/elianlehoux/skyledger/blob/main/docs/expansion.md)
+        for countries already researched.
+  - type: input
+    id: country
+    attributes:
+      label: Country or region
+      placeholder: Peru
+    validations:
+      required: true
+  - type: input
+    id: publisher
+    attributes:
+      label: Publisher
+      placeholder: the aviation authority, statistics office or open data portal
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links to the data
+      description: The dataset page and, if you have them, direct file or API links.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What the data holds
+      description: Grain (per month and route? per flight?), years covered, licence, format.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to write the connector?
+      options:
+        - label: Yes, I'd like to try (CONTRIBUTING.md explains how)

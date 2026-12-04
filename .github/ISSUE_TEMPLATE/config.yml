@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/elianlehoux/skyledger/discussions
+    about: Ask how to use skyledger or share what you built with it.
