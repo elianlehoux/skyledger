@@ -1,56 +1,78 @@
-# skyledger
+<div align="center">
 
-Open SDK, dataset and MCP server for civil aviation statistics, built from the official open
-data of each country's aviation authority. It starts in Latin America, with **Brazil** and
-**Argentina** (ANAC in both), and is designed to take any country that publishes its data.
-*[En español más abajo](#en-español).*
+# ✈️ skyledger
 
-- **One schema** for every country: monthly routes, individual flights and airport
-  movements, with airports and airlines resolved to ICAO/IATA codes ([docs/schema.md](docs/schema.md)).
+**Official airline traffic data from Latin America, in one schema, ready for Python, SQL
+and AI assistants.**
+
+[![CI](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml/badge.svg)](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml)
+[![Data](https://github.com/elianlehoux/skyledger/actions/workflows/update-data.yml/badge.svg)](https://github.com/elianlehoux/skyledger/releases)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
+[![Data: open licences](https://img.shields.io/badge/data-CC0%20·%20CC--BY%20·%20CC--BY--SA-green)](DATA_LICENSE.md)
+
+🇧🇷 Brazil · 🇦🇷 Argentina · 🇨🇱 Chile · 🇨🇴 Colombia · *more coming*
+
+*[En español más abajo](#en-español)*
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/recovery-dark.svg">
+  <img alt="Monthly air passengers in Brazil, Argentina, Chile and Colombia since 2020, indexed to the 2023 average" src="docs/img/recovery-light.svg">
+</picture>
+
+Every country's aviation authority publishes its traffic statistics, each in its own
+format, language and codes. skyledger downloads them, checks them and turns them into the
+same tables, so a question like *"which airline carries the most passengers between
+Santiago and Lima?"* is one line of code, or one question to Claude.
+
+- **One schema for every country**: monthly routes, individual flights and airport
+  movements, with airports and airlines resolved to ICAO/IATA codes ([schema](docs/schema.md)).
 - **Honest data**: a figure the source does not publish is `null`, never estimated or
   turned into 0. Every row says which country and dataset it came from.
 - **Local and fast**: Parquet files queried with DuckDB and Polars. An update fetches only
-  the source files that changed.
-- **For AI assistants**: an MCP server that answers with the source, license and period
+  the files that changed.
+- **For AI assistants**: an MCP server whose answers cite the source, licence and period
   of every figure ([docs/mcp.md](docs/mcp.md)).
-- **Updated daily**: a GitHub workflow rebuilds the tables, checks them and publishes them
-  as `data-YYYY.MM.DD` releases ([docs/data-releases.md](docs/data-releases.md)).
+- **Updated every day**: a GitHub workflow rebuilds the tables, validates them and
+  publishes them as `data-YYYY.MM.DD` releases ([docs/data-releases.md](docs/data-releases.md)).
 
-## Quickstart
+## Ask Claude
+
+Connect skyledger to Claude Code (it downloads the newest dataset the first time you run
+`update`):
+
+```bash
+uvx --from git+https://github.com/elianlehoux/skyledger skyledger update --prebuilt
+claude mcp add skyledger --scope user -- uvx --from git+https://github.com/elianlehoux/skyledger skyledger mcp
+```
+
+Then just ask:
+
+> *How many passengers flew Aeroparque–Bariloche in 2026, by airline?*
+> *Which new international routes opened in Brazil since June?*
+> *Compare Sky and JetSMART in Chile in 2025.*
+> *What were the busiest airports in Colombia in September?*
+
+Six read-only tools (`list_sources`, `route_traffic`, `airline_summary`,
+`airport_traffic`, `new_routes`, `run_sql`). Claude Desktop setup: [docs/mcp.md](docs/mcp.md).
+
+## Python quickstart
 
 ```python
 import skyledger as sky
 
-sky.update(mode="prebuilt")  # newest prebuilt release; sky.update() builds from the official sources
+sky.update(mode="prebuilt")      # newest prebuilt release; sky.update() builds from the sources
 sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
 sky.airport_traffic("GRU", start="2026-08", end="2026-10")
+sky.new_routes(since="2026-06", country="BR")
 ```
 
-Install with `uv add skyledger` or `pip install skyledger` once it is on PyPI. Until then,
-from a clone: `uv sync`, then `uv run python` or `uv run skyledger`. Python 3.12 or later.
-
-The data goes to `~/.local/share/skyledger` (change it with `SKYLEDGER_DATA_DIR` or
-`sky.configure(data_dir=...)`). Building from the sources downloads every year; to start
-smaller, `sky.configure(min_year=2025)` before `sky.update()`, or on the command line
-`skyledger update --min-year 2025`.
-
-## Sources
-
-| Country | Dataset | What it holds | From | License |
-|---|---|---|---|---|
-| Brazil | `br_anac_stats` — ANAC Dados Estatísticos do Transporte Aéreo | monthly flights, seats, passengers, cargo and mail per airline and airport pair | 2000 | CC-BY |
-| Brazil | `br_anac_vra` — ANAC Voo Regular Ativo (VRA) | every scheduled flight: scheduled and actual times, status | 2000 | CC-BY |
-| Argentina | `ar_anac_movements` — ANAC Aterrizajes y despegues | every landing and take-off with passengers; aggregated into monthly routes | 2019 | CC-BY-4.0 |
-| — | OurAirports | airport codes, names and coordinates | — | Public domain |
-| Argentina | ANAC aerodromes and heliports | ANAC's local airport codes (`AER` = Aeroparque) | — | Other (Open) |
-
-Argentina publishes no seats, cargo or airline codes, so those fields are `null` for AR rows.
-Flights between Brazil and Argentina appear in both countries' data; rows carry
-`source_country` so they are not added together by mistake. The quirks of each source are
-documented in [docs/sources.md](docs/sources.md); licenses and attribution in
-[DATA_LICENSE.md](DATA_LICENSE.md).
-
-## Examples
+Install from GitHub with `uv add git+https://github.com/elianlehoux/skyledger` (or
+`pip install git+https://…`); Python 3.12 or later. Data goes to
+`~/.local/share/skyledger` (`SKYLEDGER_DATA_DIR` or `sky.configure(data_dir=...)` to
+change it).
 
 Top domestic airlines in Argentina in 2026, with SQL (DuckDB dialect):
 
@@ -73,8 +95,7 @@ sky.query("""
 └───────────────────────┴────────────┘
 ```
 
-Monthly traffic on a route. Airlines can be given by name, ICAO or IATA code; airports by
-ICAO or IATA:
+Monthly traffic on one route (airlines by name, ICAO or IATA; airports by ICAO or IATA):
 
 ```python
 sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR",
@@ -91,43 +112,61 @@ sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR",
 └──────┴───────┴─────────┴────────────┴───────┘
 ```
 
-Routes first flown from June 2026 on, and an airport's monthly traffic:
-
-```python
-sky.new_routes(since="2026-06", country="BR")   # e.g. JetSMART Chile, Santiago–Guarulhos
-sky.airport_traffic("SAEZ", by="airline")      # by month, market, airline or route
-```
-
 The same from the command line:
 
 ```bash
 skyledger update --min-year 2025       # or: skyledger update --prebuilt
-skyledger sources                      # datasets, licenses and months loaded
+skyledger sources                      # datasets, licences and months loaded
 skyledger query "SELECT count(*) FROM flights WHERE status = 'cancelled'" --format csv
 skyledger check                        # validate the whole data folder
 ```
 
-Results are Polars DataFrames (`.to_pandas()` works if pandas and pyarrow are installed). The tables are
-`route_monthly`, `flights`, `movements`, `airports`, `airlines` and `code_aliases`.
+Results are Polars DataFrames (`.to_pandas()` works with pandas and pyarrow installed).
+Tables: `route_monthly`, `flights`, `movements`, `airports`, `airlines`, `code_aliases`.
 
-## Use it from Claude and other AI assistants
+## Sources
 
-`skyledger mcp` serves the tables over the [Model Context Protocol](https://modelcontextprotocol.io)
-with six read-only tools: `list_sources`, `route_traffic`, `airline_summary`,
-`airport_traffic`, `new_routes` and `run_sql` (one `SELECT`, with a row cap and a time
-limit). In Claude Code:
+| Country | Dataset | What it holds | From | Licence |
+|---|---|---|---|---|
+| 🇧🇷 Brazil | `br_anac_stats` — ANAC Dados Estatísticos | monthly flights, seats, passengers, cargo and mail per airline and airport pair | 2000 | CC-BY |
+| 🇧🇷 Brazil | `br_anac_vra` — ANAC Voo Regular Ativo | every scheduled flight: scheduled and actual times, status | 2000 | CC-BY |
+| 🇦🇷 Argentina | `ar_anac_movements` — ANAC Aterrizajes y despegues | every landing and take-off with passengers; aggregated into monthly routes | 2019 | CC-BY-4.0 |
+| 🇨🇱 Chile | `cl_jac_traffic` — JAC Tráfico Aéreo | monthly passengers, cargo and mail per airline and flight stage | 1984 | CC0 |
+| 🇨🇴 Colombia | `co_aerocivil_traffic` — Aerocivil Tráfico por Equipo | monthly flights, seats and paying passengers per airline and airport pair | 2020 | CC BY-SA 4.0 |
+| — | OurAirports | airport codes, names and coordinates | — | Public domain |
+| 🇦🇷 Argentina | ANAC aerodromes and heliports | ANAC's local airport codes (`AER` = Aeroparque) | — | Other (Open) |
 
-```bash
-claude mcp add skyledger -- uvx skyledger mcp
-```
+What each country does **not** publish stays empty:
 
-`uvx` needs the package on PyPI; from a clone use `uv --directory /path/to/skyledger run
-skyledger mcp` instead. Claude Desktop setup and every option: [docs/mcp.md](docs/mcp.md).
+| | flights | seats | passengers | paying passengers | cargo |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Brazil | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Argentina | ✅ | — | ✅ | — | — |
+| Chile | — | — | ✅ ¹ | ✅ | ✅ |
+| Colombia | ✅ | ✅ | — | ✅ | — |
+
+¹ From 2020. Before that Chile often leaves free passengers blank, so only paying
+passengers are known.
+
+A flight between two covered countries appears in both countries' data; rows carry
+`source_country` so they are not added together by mistake. Quirks of each source:
+[docs/sources.md](docs/sources.md). Licences and attribution: [DATA_LICENSE.md](DATA_LICENSE.md).
+
+## Roadmap
+
+Researched and ranked in [docs/expansion.md](docs/expansion.md):
+
+- **Mexico** (AFAC): monthly Excel files by city pair, no airlines.
+- **European Union** (Eurostat `avia_par_*`): passengers, flights and seats per airport
+  pair for every EU country — the first region outside Latin America.
+- **United States** (BTS T-100), Peru, Ecuador, Uruguay and Central America: to research.
+- Later: ADS-B data for flight tracks and the weeks not yet published.
 
 ## Contributing
 
-New countries are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add one: a
-connector module, small fixtures, and the contract tests every connector must pass.
+New countries are welcome — a country is one Python module, small real fixtures and the
+contract tests every connector must pass. [CONTRIBUTING.md](CONTRIBUTING.md) explains it
+step by step.
 
 ```bash
 uv sync
@@ -135,20 +174,9 @@ uv run pytest
 uv run ruff check src tests && uv run mypy src tests
 ```
 
-## Roadmap
-
-- **Colombia** — Aerocivil
-- **Chile** — Junta de Aeronáutica Civil (JAC)
-- **Mexico** — Agencia Federal de Aviación Civil (AFAC)
-- Then other regions: the schema and the connector contract are not tied to Latin America.
-- Later: ADS-B data, to add flight tracks and fill gaps between official reports.
-
-The Argentine Tourism ministry's *Conectividad Aérea* dataset would add seats to Argentina,
-but its server blocks automated downloads today ([docs/sources.md](docs/sources.md)).
-
 ## License
 
-Code: [Apache License 2.0](LICENSE). Data: the licenses of the sources, see
+Code: [Apache License 2.0](LICENSE). Data: the licences of the sources, see
 [DATA_LICENSE.md](DATA_LICENSE.md). skyledger is an independent project, not affiliated
 with any aviation authority.
 
@@ -156,54 +184,55 @@ with any aviation authority.
 
 ## En español
 
-**skyledger** es un SDK abierto, un dataset y un servidor MCP con los datos abiertos
-oficiales de aviación civil de cada país. Empieza por América Latina, con **Brasil** y
-**Argentina** (ANAC en ambos), y está pensado para sumar cualquier país que publique sus datos.
+**skyledger** junta los datos abiertos oficiales de tráfico aéreo de cada país en un mismo
+esquema, listos para Python, SQL y asistentes de IA. Hoy cubre **Brasil**, **Argentina**,
+**Chile** y **Colombia**, y está pensado para sumar cualquier país que publique sus datos.
 
 - **Un mismo esquema** para todos los países: rutas mensuales, vuelos y movimientos, con
   aeropuertos y aerolíneas en códigos OACI/IATA.
 - **Datos honestos**: lo que una fuente no publica queda `null`, nunca se estima ni se
   pone en 0. Cada fila dice de qué país y dataset viene.
 - **Local y rápido**: archivos Parquet consultados con DuckDB y Polars; cada actualización
-  baja solo los archivos que cambiaron.
+  baja solo lo que cambió.
 - **Para asistentes de IA**: un servidor MCP que responde citando fuente, licencia y
   período de cada cifra.
 - **Actualizado a diario**: un workflow de GitHub reconstruye las tablas, las valida y las
   publica como releases `data-AAAA.MM.DD`.
 
-### Inicio rápido
+### Preguntale a Claude
+
+```bash
+uvx --from git+https://github.com/elianlehoux/skyledger skyledger update --prebuilt
+claude mcp add skyledger --scope user -- uvx --from git+https://github.com/elianlehoux/skyledger skyledger mcp
+```
+
+Y después: *"¿Cuántos pasajeros volaron Aeroparque–Bariloche en 2026, por aerolínea?"*,
+*"¿Qué rutas internacionales nuevas abrió Brasil desde junio?"*, *"Compará Sky y JetSMART
+en Chile en 2025"*.
+
+### Desde Python
 
 ```python
 import skyledger as sky
 
-sky.update(mode="prebuilt")  # último release armado; sky.update() lo construye desde las fuentes
+sky.update(mode="prebuilt")
 sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
-sky.airport_traffic("GRU", start="2026-08", end="2026-10")
+sky.airport_traffic("SCEL", by="airline")
 ```
-
-Los datos se guardan en `~/.local/share/skyledger` (se cambia con `SKYLEDGER_DATA_DIR`).
-Para empezar con menos años: `skyledger update --min-year 2025`.
 
 ### Fuentes y licencias
 
-ANAC Brasil (Dados Estatísticos y VRA, licencia CC-BY), ANAC Argentina (aterrizajes y
-despegues, CC-BY-4.0), OurAirports (dominio público) y el catálogo de aeródromos de ANAC
-Argentina. Argentina no publica asientos, carga ni códigos de aerolínea: esos campos
-quedan `null`. Detalle de cada fuente en [docs/sources.md](docs/sources.md) y cómo citarlas
-en [DATA_LICENSE.md](DATA_LICENSE.md).
-
-### Con Claude
-
-```bash
-claude mcp add skyledger -- uvx skyledger mcp
-```
-
-Configuración para Claude Desktop en [docs/mcp.md](docs/mcp.md).
+ANAC Brasil (CC-BY), ANAC Argentina (CC-BY 4.0), JAC Chile (CC0), Aerocivil Colombia
+(CC BY-SA 4.0), OurAirports (dominio público) y el catálogo de aeródromos de ANAC
+Argentina. Cada país publica cosas distintas (ver la tabla de arriba): Argentina no
+publica asientos ni carga, Chile no publica vuelos ni asientos y Colombia publica solo
+pasajeros pagos. Detalle en [docs/sources.md](docs/sources.md) y cómo citarlas en
+[DATA_LICENSE.md](DATA_LICENSE.md).
 
 ### Contribuir y hoja de ruta
 
-Para sumar un país, seguí [CONTRIBUTING.md](CONTRIBUTING.md). Próximos: **Colombia**
-(Aerocivil), **Chile** (JAC), **México** (AFAC), después otras regiones y, más adelante,
-datos ADS-B.
+Para sumar un país, seguí [CONTRIBUTING.md](CONTRIBUTING.md). Próximos candidatos,
+investigados en [docs/expansion.md](docs/expansion.md): **México** (AFAC), la **Unión
+Europea** (Eurostat) y **Estados Unidos** (BTS).
 
 El código tiene licencia Apache 2.0; los datos conservan la licencia de cada fuente.
