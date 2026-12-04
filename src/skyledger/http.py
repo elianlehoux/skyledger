@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 
@@ -75,12 +76,19 @@ class HttpClient:
         url: str,
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
+        content: bytes | None = None,
     ) -> httpx.Response:
         """Send a request, retrying transport errors and retryable statuses."""
         retries = self._settings.http_retries
         for attempt in range(1, retries + 1):
             try:
-                response = self._client.request(method, url, params=params, headers=headers)
+                response = self._client.request(
+                    method,
+                    url,
+                    params=params,
+                    headers=headers,
+                    content=content,
+                )
             except httpx.TransportError as exc:
                 if attempt == retries:
                     raise DownloadError(url, f"{type(exc).__name__}: {exc}") from exc
@@ -94,6 +102,13 @@ class HttpClient:
 
     def head(self, url: str) -> httpx.Response:
         return self.request("HEAD", url)
+
+    def post_form(
+        self, url: str, data: list[tuple[str, str]], headers: dict[str, str] | None = None
+    ) -> httpx.Response:
+        """POST an HTML form (``application/x-www-form-urlencoded``), fields in order."""
+        sent = {**(headers or {}), "content-type": "application/x-www-form-urlencoded"}
+        return self.request("POST", url, headers=sent, content=urlencode(data).encode())
 
     def get_text(self, url: str, params: dict[str, Any] | None = None) -> str:
         return self.request("GET", url, params).text

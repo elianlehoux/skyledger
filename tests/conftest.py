@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -29,6 +30,7 @@ from skyledger.sources.cl_jac import PACKAGE_ID as CL_PACKAGE_ID
 from skyledger.sources.co_aerocivil import year_url, years_url
 from skyledger.sources.eu_eurostat import DATA_URL as EU_DATA_URL
 from skyledger.sources.eu_eurostat import TOC_URL as EU_TOC_URL
+from skyledger.sources.us_bts import FORM_URL as US_FORM_URL
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -44,6 +46,8 @@ class FakeWeb:
     """URL -> body map served through :class:`httpx.MockTransport`."""
 
     pages: dict[str, bytes] = field(default_factory=dict)
+    # POST answers, keyed by URL and the value of one form field: "url#field=value"
+    forms: dict[str, tuple[str, bytes]] = field(default_factory=dict)
     status: dict[str, int] = field(default_factory=dict)
     requests: list[tuple[str, str]] = field(default_factory=list)
 
@@ -52,6 +56,16 @@ class FakeWeb:
         self.requests.append((request.method, url))
         if url in self.status:
             return httpx.Response(self.status[url], content=b"error")
+        if request.method == "POST":
+            sent = parse_qs(request.content.decode())
+            for key, (content_type, answer) in self.forms.items():
+                target, _, condition = key.partition("#")
+                name, _, value = condition.partition("=")
+                if target == url and sent.get(name) == [value]:
+                    return httpx.Response(
+                        200, content=answer, headers={"content-type": content_type}
+                    )
+            return httpx.Response(404, content=b"not found")
         body = self.pages.get(url)
         if body is None:
             return httpx.Response(404, content=b"not found")
@@ -112,12 +126,23 @@ def default_pages() -> dict[str, bytes]:
     pages[EU_TOC_URL] = fixture_bytes("eu_eurostat", "toc.txt")
     for code in ("avia_par_lu", "avia_par_uk"):
         pages[EU_DATA_URL.format(code=code)] = fixture_bytes("eu_eurostat", f"{code}.tsv.gz")
+    pages[US_FORM_URL] = fixture_bytes("us_bts", "form.html")
     return pages
+
+
+def default_forms() -> dict[str, tuple[str, bytes]]:
+    return {
+        f"{US_FORM_URL}#cboYear={year}": (
+            "application/zip",
+            fixture_bytes("us_bts", f"T_T100_SEGMENT_ALL_CARRIER_{year}.zip"),
+        )
+        for year in (2025, 2026)
+    }
 
 
 @pytest.fixture
 def web() -> FakeWeb:
-    return FakeWeb(default_pages())
+    return FakeWeb(default_pages(), forms=default_forms())
 
 
 @pytest.fixture
@@ -143,7 +168,7 @@ def reference() -> Reference:
 def built(tmp_path_factory: pytest.TempPathFactory) -> Settings:
     """A data folder built once from every fixture source. Do not modify it."""
     settings = Settings(data_dir=tmp_path_factory.mktemp("built"), http_retries=1)
-    web = FakeWeb(default_pages())
+    web = FakeWeb(default_pages(), forms=default_forms())
     with HttpClient(settings, transport=httpx.MockTransport(web.handler)) as http:
         from skyledger.pipeline import Pipeline
 

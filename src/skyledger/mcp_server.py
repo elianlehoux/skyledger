@@ -56,8 +56,9 @@ REFERENCE_SOURCES: list[dict[str, Any]] = [
 
 INSTRUCTIONS = """\
 Official open civil-aviation statistics for Brazil (ANAC), Argentina (ANAC), Chile (JAC),
-Colombia (Aerocivil) and Europe (Eurostat: EU members, EFTA, candidate countries and the UK
-until 2019, source_country 'EU'), unified into one schema and stored locally. Start with
+Colombia (Aerocivil), the United States (BTS T-100: every flight touching the US) and Europe
+(Eurostat: EU members, EFTA, candidate countries and the UK until 2019, source_country
+'EU'), unified into one schema and stored locally. Start with
 list_sources to see which months are loaded.
 
 - Airlines can be given by name ("Aerolíneas Argentinas", "latam"), ICAO (ARG), IATA (AR)
@@ -68,7 +69,8 @@ list_sources to see which months are loaded.
   zero. Never present a null as zero. Argentina publishes no seats or cargo; Chile no
   flights, seats or service type; Colombia only paying passengers (use passengers_paid)
   and no cargo; Eurostat no airlines, cargo or service type, only main airports (over
-  150,000 passengers a year), and its months arrive about a year late.
+  150,000 passengers a year), and its months arrive about a year late. The US publishes no
+  paying passengers.
 - A flight between two covered countries appears in both countries' data; results carry
   source_country so they are not added together by mistake.
 - Every answer lists its sources (with license and attribution) and the months it covers;
@@ -78,7 +80,7 @@ list_sources to see which months are loaded.
 Country = Annotated[
     str | None,
     Field(
-        description="Source country: 'BR', 'AR', 'CL', 'CO' or 'EU' (Eurostat). "
+        description="Source country: 'BR', 'AR', 'CL', 'CO', 'US' or 'EU' (Eurostat). "
         "Omit for every loaded country."
     ),
 ]

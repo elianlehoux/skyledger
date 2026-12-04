@@ -10,6 +10,7 @@ from skyledger.sources.cl_jac import ChileJAC
 from skyledger.sources.co_aerocivil import ColombiaAerocivil
 from skyledger.sources.eu_eurostat import COVERED_ISO as EU_COVERED_ISO
 from skyledger.sources.eu_eurostat import EurostatRoutes
+from skyledger.sources.us_bts import UnitedStatesBTS
 
 REGISTRY: dict[str, type[Source]] = {
     BrazilANAC.country: BrazilANAC,
@@ -17,6 +18,7 @@ REGISTRY: dict[str, type[Source]] = {
     ChileJAC.country: ChileJAC,
     ColombiaAerocivil.country: ColombiaAerocivil,
     EurostatRoutes.country: EurostatRoutes,
+    UnitedStatesBTS.country: UnitedStatesBTS,
 }
 
 
