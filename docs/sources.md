@@ -370,7 +370,7 @@ break in series).
 | `freq` | `A` year, `Q` quarter, `M` month | only `M` |
 | `unit` | `PAS`, `FLIGHT`, `SEAT` | implied by `tra_meas` |
 | `tra_meas` | `PAS_BRD` passengers on board, `PAS_CRD` passengers carried, `CAF_PAS` commercial passenger flights, `ST_PAS` passenger seats; each also as `_DEP` (departures) and `_ARR` (arrivals) | `PAS_BRD_*` → `passengers`, `CAF_PAS_*` → `flights`, `ST_PAS_*` → `seats`; `PAS_CRD` and the totals without a suffix are not used |
-| `airp_pr` | `<reporting country>_<ICAO>_<partner country>_<ICAO>`, e.g. `LU_ELLX_DE_EDDF` (Eurostat writes `EL` for Greece, `UK` for the UK) | `_DEP`: origin = reporting airport; `_ARR`: origin = partner airport |
+| `airp_pr` | `<reporting country>_<ICAO>_<partner country>_<ICAO>`, e.g. `LU_ELLX_DE_EDDF` (Eurostat writes `EL` for Greece, `UK` for the UK) | `_DEP`: origin = reporting airport; `_ARR`: origin = partner airport; `*_source` keep the country prefix (`LU_ELLX`) |
 
 **Each flight once.** A flight between two reporting countries is declared twice, as a
 departure by one and an arrival by the other (Luxembourg → Frankfurt, December 2019:
@@ -387,8 +387,11 @@ contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they 
   departure is not published, and the arrival is dropped as a duplicate).
 - Domestic flights are declared at both ends too; the same rule keeps them once.
 - Basel-Mulhouse (LFSB) is a binational airport published twice, as `FR_LFSB` and
-  `CH_LFSB` (French and Swiss sectors). Both are the same airport pair, so they are added
-  up into one row (Porto → Basel, 2018‑11: 9,284 + 0 passengers).
+  `CH_LFSB`: its French and Swiss sectors, different flights (Porto → Basel, 2018‑11:
+  9,284 and 0 passengers). Both the French and the Swiss tables publish it. To keep the
+  two apart, `origin_source` / `destination_source` keep Eurostat's country prefix
+  (`FR_LFSB`, `DE_EDDF`) for every airport; `origin_icao` / `destination_icao` hold the
+  plain code, so a query by airport adds both sectors up.
 - Some values carry a flag after the missing mark (`: @C`, confidential): missing.
 - No airline, cargo, mail or scheduled/charter split: `airline_*` null (`airline_source`
   `""`), `service` `other`, `cargo_kg`/`mail_kg` null. `market` is `domestic` when both

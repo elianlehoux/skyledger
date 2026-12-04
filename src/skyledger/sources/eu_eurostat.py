@@ -223,19 +223,23 @@ class EurostatRoutes(Source):
             )
         wide = wide.filter(pl.col("departure") | ~reported)
         dep = pl.col("departure")
+        # Airports are kept as Eurostat writes them, country first ("FR_LFSB"): Basel-Mulhouse
+        # is published twice, as its French (FR_LFSB) and Swiss (CH_LFSB) sectors, which are
+        # different flights. origin_icao / destination_icao hold the plain ICAO code.
+        reporter = pl.concat_str("reporter_country", pl.lit("_"), "reporter")
+        partner = pl.concat_str("partner_country", pl.lit("_"), "partner")
         out = wide.select(
             "year",
             "month",
-            pl.when(dep).then("reporter").otherwise("partner").alias("origin_source"),
-            pl.when(dep).then("partner").otherwise("reporter").alias("destination_source"),
+            pl.when(dep).then(reporter).otherwise(partner).alias("origin_source"),
+            pl.when(dep).then(partner).otherwise(reporter).alias("destination_source"),
             pl.when(pl.col("reporter_country") == pl.col("partner_country"))
             .then(pl.lit(Market.DOMESTIC.value))
             .otherwise(pl.lit(Market.INTERNATIONAL.value))
             .alias("market"),
             *MEASURES.values(),
         )
-        # Basel-Mulhouse (LFSB) is published twice, as FR_LFSB and CH_LFSB (its French and
-        # Swiss sectors): the same airport pair, different flights, so they are added up.
+        # One row per airport pair and month (guards against a pair published twice).
         known_sum = [
             pl.when(pl.col(c).is_null().all()).then(None).otherwise(pl.col(c).sum()).alias(c)
             for c in MEASURES.values()
@@ -258,8 +262,18 @@ class EurostatRoutes(Source):
         )
         out = reference.resolve_airlines(out, country=self.country, codes=AirlineCodes.ICAO)
         for prefix in ("origin", "destination"):
-            out = reference.resolve_airports(
-                out, prefix, country=self.country, codes=AirportCodes.ICAO
+            published = f"{prefix}_source"
+            out = (
+                out.rename({published: "__published"})
+                .with_columns(pl.col("__published").str.slice(3).alias(published))
+                .pipe(
+                    reference.resolve_airports,
+                    prefix,
+                    country=self.country,
+                    codes=AirportCodes.ICAO,
+                )
+                .drop(published)
+                .rename({"__published": published})
             )
         out = reference.add_distance(out).select(ROUTE_MONTHLY.column_names)
         return Normalized({"route_monthly": out.sort("year", "month", "origin_source")})

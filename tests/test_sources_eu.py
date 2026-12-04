@@ -64,14 +64,14 @@ def test_departures_are_kept_and_mirrored_arrivals_dropped(
 ) -> None:
     dec = month(routes(http, reference, "lu"), 2019, 12)
     # Luxembourg's own departures
-    fra = dec[("ELLX", "EDDF")]
+    fra = dec[("LU_ELLX", "DE_EDDF")]
     assert (fra["passengers"], fra["flights"], fra["seats"]) == (7687, 129, 10877)
     assert fra["origin_icao"] == "ELLX" and fra["destination_iata"] == "FRA"
     # arrivals from Germany and (in 2019) the UK are their departures: Luxembourg's
     # declaration of them is dropped
-    assert ("EDDF", "ELLX") not in dec and ("EGLC", "ELLX") not in dec
+    assert ("DE_EDDF", "LU_ELLX") not in dec and ("UK_EGLC", "LU_ELLX") not in dec
     # Tunisia does not report, so Luxembourg's arrival declaration is the only one
-    djerba = dec[("DTTJ", "ELLX")]
+    djerba = dec[("TN_DTTJ", "LU_ELLX")]
     assert (djerba["passengers"], djerba["flights"], djerba["seats"]) == (624, 6, 894)
 
 
@@ -81,11 +81,11 @@ def test_arrivals_from_a_country_that_stopped_reporting_are_kept(
     # The UK's last year in Eurostat is 2019; from 2020 London City -> Luxembourg is known
     # only from Luxembourg's arrivals.
     jan = month(routes(http, reference, "lu"), 2020, 1)
-    assert jan[("EGLC", "ELLX")]["passengers"] == 5354
-    assert ("EDDF", "ELLX") not in jan
+    assert jan[("UK_EGLC", "LU_ELLX")]["passengers"] == 5354
+    assert ("DE_EDDF", "LU_ELLX") not in jan
     uk = month(routes(http, reference, "uk"), 2019, 12)
-    assert uk[("EGLC", "ELLX")]["passengers"] == 6009  # the UK's own departure, 2019
-    assert ("ELLX", "EGLC") not in uk  # Luxembourg reports this departure itself
+    assert uk[("UK_EGLC", "LU_ELLX")]["passengers"] == 6009  # the UK's own departure, 2019
+    assert ("LU_ELLX", "UK_EGLC") not in uk  # Luxembourg reports this departure itself
 
 
 def test_only_monthly_columns_and_published_values(http: HttpClient, reference: Reference) -> None:
@@ -94,7 +94,7 @@ def test_only_monthly_columns_and_published_values(http: HttpClient, reference: 
         (2019, 12), (2020, 1), (2024, 12)
     ]  # fmt: skip
     # Djerba had no flights in January 2020 (':'), so there is no row, not a row of zeros
-    assert ("ELLX", "DTTJ") not in month(out, 2020, 1)
+    assert ("LU_ELLX", "TN_DTTJ") not in month(out, 2020, 1)
 
 
 def test_what_eurostat_does_not_publish_stays_null(http: HttpClient, reference: Reference) -> None:
@@ -178,10 +178,12 @@ def test_european_airports_are_read_from_eurostat_by_default() -> None:
     assert source_for_country("TN") is None and source_for_country(None) is None
 
 
-def test_basel_mulhouse_sectors_are_added_up(
+def test_basel_mulhouse_sectors_stay_apart(
     tmp_path: Path, http: HttpClient, reference: Reference
 ) -> None:
-    # Real case, avia_par_pt 2018-11: Porto -> Basel-Mulhouse published under FR and CH
+    # Real case, avia_par_pt 2018-11: Porto -> Basel-Mulhouse is published for its French
+    # (FR_LFSB) and Swiss (CH_LFSB) sectors; the FR and CH tables publish them too, so the
+    # country stays in the source code and both rows resolve to the same ICAO code.
     text = (
         "freq,unit,tra_meas,airp_pr\\TIME_PERIOD\t2018-11 \n"
         "M,PAS,PAS_BRD_DEP,PT_LPPR_FR_LFSB\t9284 \n"
@@ -191,7 +193,10 @@ def test_basel_mulhouse_sectors_are_added_up(
     )
     path = tmp_path / "avia_par_pt.tsv.gz"
     path.write_bytes(gzip.compress(text.encode()))
-    out = routes(http, reference, "lu", path)
+    out = routes(http, reference, "lu", path).sort("destination_source")
     assert out.select(
-        "origin_source", "destination_source", "passengers", "seats", "flights"
-    ).rows() == [("LPPR", "LFSB", 9284, 10044, None)]
+        "origin_source", "destination_source", "destination_icao", "passengers", "seats"
+    ).rows() == [
+        ("PT_LPPR", "CH_LFSB", "LFSB", 0, 4),
+        ("PT_LPPR", "FR_LFSB", "LFSB", 9284, 10040),
+    ]
