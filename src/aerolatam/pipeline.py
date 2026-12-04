@@ -22,7 +22,7 @@ from typing import Literal
 import polars as pl
 
 from aerolatam.config import Settings
-from aerolatam.http import HttpClient, sha256_file
+from aerolatam.http import DownloadError, HttpClient, sha256_file
 from aerolatam.reference import Reference
 from aerolatam.reference.build import (
     AR_AERODROMES_CSV_URL,
@@ -32,7 +32,7 @@ from aerolatam.reference.build import (
 )
 from aerolatam.schema import TABLES, validate
 from aerolatam.sources import REGISTRY, Source
-from aerolatam.sources.base import Resource
+from aerolatam.sources.base import Resource, SourceFormatError
 from aerolatam.storage import Manifest, ReferenceState, ResourceState, Storage
 
 log = logging.getLogger("aerolatam")
@@ -63,16 +63,16 @@ class SourceReport:
     source: str
     country: str
     outcomes: list[ResourceOutcome] = field(default_factory=list)
-    error: str | None = None
+    discovery_errors: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
-        return self.error is None and all(o.status != "failed" for o in self.outcomes)
+        return not self.discovery_errors and all(o.status != "failed" for o in self.outcomes)
 
     @property
     def errors(self) -> list[str]:
-        found = [self.error] if self.error else []
-        return found + [o.error for o in self.outcomes if o.status == "failed" and o.error]
+        failed = [o.error for o in self.outcomes if o.status == "failed" and o.error]
+        return self.discovery_errors + failed
 
 
 @dataclass(slots=True)
@@ -186,12 +186,16 @@ class Pipeline:
         self, source: Source, manifest: Manifest, reference: Reference, *, force: bool
     ) -> SourceReport:
         report = SourceReport(source.id, source.country)
-        try:
-            resources = source.discover()
-        except Exception as exc:
-            log.exception("%s: discovery failed", source.id)
-            report.error = f"{source.id}: discovery failed: {exc}"
-            return report
+        resources: list[Resource] = []
+        for dataset in source.datasets:
+            try:
+                resources += source.discover_dataset(dataset.id)
+            except Exception as exc:
+                if isinstance(exc, (SourceFormatError, DownloadError)):
+                    log.error("%s: discovery failed: %s", dataset.id, exc)
+                else:
+                    log.exception("%s: discovery failed", dataset.id)
+                report.discovery_errors.append(f"{dataset.id}: discovery failed: {exc}")
         log.info("%s: %d resources published", source.id, len(resources))
         for resource in resources:
             try:

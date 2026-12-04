@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import ClassVar
 from urllib.parse import unquote, urlparse
 
 import polars as pl
@@ -85,12 +85,21 @@ class ArgentinaANAC(Source):
         ),
     )
 
-    def discover(self) -> list[Resource]:
-        payload: dict[str, Any] = self.http.get_json(CKAN_API, params={"id": PACKAGE_ID})
-        if not payload.get("success"):
-            raise SourceFormatError(CKAN_API, [f"CKAN error: {payload.get('error')}"])
+    def discover_dataset(self, dataset: str) -> list[Resource]:
+        if dataset != "ar_anac_movements":
+            raise ValueError(f"unknown dataset {dataset}")
+        try:
+            payload = self.http.get_json(CKAN_API, params={"id": PACKAGE_ID})
+        except ValueError as exc:  # the portal answered, but not with JSON
+            raise SourceFormatError(CKAN_API, [f"the CKAN API answer is not JSON: {exc}"]) from exc
+        if not isinstance(payload, dict) or not payload.get("success"):
+            error = payload.get("error") if isinstance(payload, dict) else payload
+            raise SourceFormatError(CKAN_API, [f"CKAN error: {error}"])
+        result = payload.get("result")
+        if not isinstance(result, dict) or not isinstance(result.get("resources"), list):
+            raise SourceFormatError(CKAN_API, ["no 'result' with a 'resources' list"])
         resources = []
-        for item in payload["result"].get("resources", []):
+        for item in result["resources"]:
             match = _YEAR_IN_NAME.search(item.get("name") or "")
             if not match or (item.get("format") or "").upper() != "CSV":
                 continue

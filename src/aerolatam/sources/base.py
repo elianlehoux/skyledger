@@ -2,7 +2,9 @@
 
 A connector turns one published file (a :class:`Resource`) into canonical tables:
 
-``discover() -> list[Resource]`` lists what is published right now (cheap: listings, HEAD).
+``discover_dataset(id) -> list[Resource]`` lists what one dataset publishes right now
+(cheap: listings, HEAD). Datasets are discovered separately, so a redesigned listing page
+for one does not stop the others from updating.
 ``download()`` fetches one resource into the raw cache.
 ``parse()`` reads it into a frame of raw string columns, checking the expected header.
 ``normalize()`` maps raw columns to the canonical tables of :mod:`aerolatam.schema`.
@@ -120,8 +122,13 @@ class Source(ABC):
         self.min_year = min_year
 
     @abstractmethod
+    def discover_dataset(self, dataset: str) -> list[Resource]:
+        """List the resources one dataset currently publishes (never an empty list:
+        finding nothing means the listing changed, so raise :class:`SourceFormatError`)."""
+
     def discover(self) -> list[Resource]:
-        """List the resources currently published."""
+        """List the resources of every dataset; fails if any dataset fails."""
+        return [r for d in self.datasets for r in self.discover_dataset(d.id)]
 
     def download(self, resource: Resource, cache_dir: Path) -> Downloaded:
         """Fetch ``resource`` into the raw cache (one file per resource key)."""
@@ -164,6 +171,13 @@ def read_delimited(
     ``expected`` columns must all be present; ``optional`` ones may be. Anything else is
     reported as a format change, with a hint when a missing column looks renamed.
     """
+    head = data[:2048].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+    if not head:
+        raise SourceFormatError(resource, ["the file is empty"])
+    if head.startswith(b"<"):  # a CSV never starts with a tag
+        raise SourceFormatError(
+            resource, ["got an HTML page instead of a CSV (the site may be down or have moved it)"]
+        )
     try:
         text = data.decode(encoding)
     except UnicodeDecodeError as exc:
@@ -177,7 +191,10 @@ def read_delimited(
             infer_schema=False,
         )
     except pl.exceptions.ComputeError as exc:
-        raise SourceFormatError(resource, [f"unreadable CSV: {exc}"]) from exc
+        reason = str(exc).strip().splitlines()[0]  # drop polars' tuning hints
+        if "more fields" in reason:
+            reason = "some rows have more fields than the header"
+        raise SourceFormatError(resource, [f"unreadable CSV: {reason}"]) from exc
     df = df.rename({c: c.strip() for c in df.columns})
     check_header(df.columns, expected=expected, optional=optional, resource=resource)
     return df.with_columns(pl.col(pl.String).str.strip_chars())
@@ -188,6 +205,12 @@ def check_header(
 ) -> None:
     missing = [c for c in expected if c not in columns]
     unexpected = [c for c in columns if c not in expected and c not in optional]
+    if expected and len(missing) == len(expected):
+        shown = ", ".join(repr(c[:60]) for c in columns[:5])
+        why = " (the column separator seems to have changed)" if len(columns) == 1 else ""
+        raise SourceFormatError(
+            resource, [f"none of the {len(expected)} expected columns{why}; header: {shown}"]
+        )
     problems: list[str] = []
     for col in missing:
         hint = [u for u in unexpected if fold(col) in fold(u) or fold(u) in fold(col)]

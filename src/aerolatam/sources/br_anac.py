@@ -126,8 +126,12 @@ class BrazilANAC(Source):
 
     # -- discovery ---------------------------------------------------------
 
-    def discover(self) -> list[Resource]:
-        return [*self._discover_stats(), *self._discover_vra()]
+    def discover_dataset(self, dataset: str) -> list[Resource]:
+        if dataset == "br_anac_stats":
+            return self._discover_stats()
+        if dataset == "br_anac_vra":
+            return self._discover_vra()
+        raise ValueError(f"unknown dataset {dataset}")
 
     def _discover_stats(self) -> list[Resource]:
         html = self.http.get_text(STATS_PAGE)

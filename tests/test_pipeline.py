@@ -142,7 +142,7 @@ def test_failing_source_does_not_stop_the_others(
     assert not report.ok
     br, ar = report.sources
     assert br.ok and len(br.outcomes) == 5
-    assert ar.errors == [f"ar_anac: discovery failed: HTTP 500 — {CKAN_API}"]
+    assert ar.errors == [f"ar_anac_movements: discovery failed: HTTP 500 — {CKAN_API}"]
     assert set(table(settings, "route_monthly")["source_country"]) == {"BR"}
 
 

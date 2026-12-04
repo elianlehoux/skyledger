@@ -44,7 +44,7 @@ def test_min_year_and_failure_exit_code(
     assert cli.main([*data, "update", "--min-year", "2020"]) == 1
     captured = capsys.readouterr()
     assert "br_anac: 3 updated" in captured.out
-    assert "ERROR ar_anac: discovery failed" in captured.err
+    assert "ERROR ar_anac_movements: discovery failed" in captured.err
 
 
 def test_query_formats(built: Settings, capsys: pytest.CaptureFixture[str]) -> None:
