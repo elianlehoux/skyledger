@@ -1,0 +1,49 @@
+name: Update data
+
+on:
+  schedule:
+    - cron: "17 6 * * *"  # daily, 06:17 UTC (03:17 in Buenos Aires and Brasília)
+  workflow_dispatch:
+    inputs:
+      min_year:
+        description: "Ignore source files before this year (empty: the repository variable, else all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write  # create the data-* release
+  issues: write    # report failing sources
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - name: Update, check and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AEROLATAM_DATA_DIR: ${{ runner.temp }}/aerolatam
+          AEROLATAM_RELEASE_REPO: ${{ github.repository }}
+          MIN_YEAR: ${{ inputs.min_year || vars.AEROLATAM_MIN_YEAR }}
+          WORK: ${{ runner.temp }}/build
+        run: uv run --no-sync bash .github/scripts/update-data.sh
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-reports
+          path: |
+            ${{ runner.temp }}/build/*.json
+            ${{ runner.temp }}/build/issue.md
+            ${{ runner.temp }}/build/release/RELEASE_NOTES.md
+          if-no-files-found: ignore
