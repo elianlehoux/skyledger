@@ -356,6 +356,9 @@ class Database:
         history = self.query(
             f"SELECT source_country, min({YM}) AS first FROM route_monthly GROUP BY 1"
         )
+        if country is not None:  # only the requested countries can supply a history
+            wanted = [c.upper() for c in ([country] if isinstance(country, str) else country)]
+            history = history.filter(pl.col("source_country").is_in(wanted))
         usable = history.filter(pl.col("first") < since_key)["source_country"].to_list()
         if not usable:
             loaded = {r[0]: _period_label(r[1]) for r in history.iter_rows()}
@@ -412,7 +415,7 @@ class Database:
     ) -> pl.DataFrame:
         """Monthly departures and arrivals at one airport.
 
-        For an airport in a covered country (BR, AR) only that country's source is used
+        For an airport in a covered country (BR, AR, CL, CO) only that country's source is used
         by default: flights between two covered countries appear in both sources.
         """
         groups = {
