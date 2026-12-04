@@ -79,10 +79,14 @@ GRUPO_DE_VOO = {
     "IMPRODUTIVO": Service.NON_REVENUE,
     "NÃO IDENTIFICADO": Service.OTHER,
 }
+SSIS_BLOB = "Microsoft.SqlServer.Dts.Pipeline.BlobColumn"
 SITUACAO = {
     "REALIZADO": FlightStatus.OPERATED,
     "CANCELADO": FlightStatus.CANCELLED,
     "NÃO INFORMADO": FlightStatus.NOT_REPORTED,
+    # VRA 2020-02 and 2020-03 carry the name of ANAC's export component instead of the
+    # status (and of the times): the status was not published.
+    SSIS_BLOB: FlightStatus.NOT_REPORTED,
 }
 
 _STATS_LINK = re.compile(r'href="([^"]*?/(?:resumo_anual_)?(\d{4})\.csv/@@download/file)"')
@@ -315,7 +319,12 @@ class BrazilANAC(Source):
             "scheduled_arrival_utc": "Chegada Prevista",
             "actual_arrival_utc": "Chegada Real",
         }
-        parsed = {name: _vra_time(df, column, key) for name, column in times.items()}
+        parsed: dict[str, pl.Series] = {}
+        dates_only = 0
+        for name, column in times.items():
+            parsed[name], missing_hour = _vra_time(df, column, key)
+            dates_only += missing_hour
+        status_missing = int((df.get_column("Situação Voo") == SSIS_BLOB).sum())
         out = df.select(
             pl.col("ICAO Empresa Aérea").fill_null("").alias("airline_source"),
             pl.col("Número Voo").fill_null("").alias("flight_number"),
@@ -326,6 +335,11 @@ class BrazilANAC(Source):
             blank_to_null(pl.col("Código Autorização (DI)")).alias("authorization_code_raw"),
             blank_to_null(pl.col("Código Justificativa")).alias("justification_code_raw"),
         ).with_columns(**parsed)
+        # A row without any time cannot be told apart from the other flights with the same
+        # number and route (all of VRA 2020-02 and 2020-03, see sources.md): drop it.
+        undated = pl.all_horizontal(pl.col(name).is_null() for name in times)
+        no_date = int(out.select(undated.sum()).item())
+        out = out.filter(~undated)
 
         departure_ref = pl.coalesce("scheduled_departure_utc", "actual_departure_utc")
         out = out.with_columns(
@@ -376,12 +390,27 @@ class BrazilANAC(Source):
             pl.lit(resource.dataset).alias("source_dataset"),
             pl.lit(ingested_at).cast(UTC_DATETIME).alias("ingested_at"),
         ).select(FLIGHTS.column_names)
-        return Normalized({"flights": out}, {"duplicates_dropped": dropped})
+        stats = {"duplicates_dropped": dropped}
+        if dates_only:
+            stats["times_without_hour"] = dates_only
+        if no_date:
+            stats["rows_without_time_dropped"] = no_date
+        if status_missing:
+            stats["status_not_published"] = status_missing
+        return Normalized({"flights": out}, stats)
 
 
-def _vra_time(df: pl.DataFrame, column: str, resource: str) -> pl.Series:
-    """Parse a VRA local timestamp (three historical formats) and convert it to UTC."""
-    raw = blank_to_null(pl.col(column), "null")
+def _vra_time(df: pl.DataFrame, column: str, resource: str) -> tuple[pl.Series, int]:
+    """Parse a VRA local timestamp (three historical formats) and convert it to UTC.
+
+    A date without a time (a few rows of 2007-02) cannot be placed in the day: it becomes
+    null, and how many there were is returned.
+    """
+    text = blank_to_null(pl.col(column), "null")
+    text = pl.when(text == SSIS_BLOB).then(None).otherwise(text)
+    date_only = text.str.contains(r"^\d{2}/\d{2}/\d{4}$").fill_null(False)
+    missing_hour = int(df.select(date_only.sum()).item())
+    raw = pl.when(date_only).then(None).otherwise(text)
     naive = pl.coalesce(
         [raw.str.strptime(pl.Datetime("us"), fmt, strict=False) for fmt in VRA_TIME_FORMATS]
     )
@@ -392,9 +421,10 @@ def _vra_time(df: pl.DataFrame, column: str, resource: str) -> pl.Series:
             resource,
             [f"column {column!r} has unparseable timestamps: {bad['raw'].head(5).to_list()}"],
         )
-    return (
+    utc = (
         result.get_column("naive")
         .dt.replace_time_zone(LOCAL_TZ, ambiguous="earliest", non_existent="null")
         .dt.convert_time_zone("UTC")
         .cast(UTC_DATETIME)
     )
+    return utc, missing_hour

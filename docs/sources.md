@@ -143,6 +143,18 @@ are consistent with a single clock for both ends, not with each airport's local 
 **Working assumption: all four timestamps are in America/Sao_Paulo** (with Brazilian DST
 up to 2019) and get converted to UTC. Needs your confirmation or an official source.
 
+**Broken months (found 2026‑12‑04, full history run)**
+
+- **2020‑02 and 2020‑03**: in 323,676 and 258,092 rows every time column and `Situação
+  Voo` contain `Microsoft.SqlServer.Dts.Pipeline.BlobColumn`, the name of ANAC's export
+  component instead of the value. Without any time a flight cannot be told apart from the
+  others with the same number and route, so these rows are dropped
+  (`rows_without_time_dropped` in the manifest) and the two months have no individual
+  flights. Monthly route totals for those months still come from `br_anac_stats`.
+- **2007‑02**: 42 times are a bare date (`04/02/2007`); they become null
+  (`times_without_hour`), and the 49 rows left with no time at all are dropped.
+- Elsewhere the artifact is read as a missing value and the status as `not_reported`.
+
 **Citation**: "Fonte: ANAC — Voo Regular Ativo (VRA), https://www.gov.br/anac/pt-br/assuntos/dados-e-estatisticas/historico-de-voos, licença CC‑BY."
 
 ---

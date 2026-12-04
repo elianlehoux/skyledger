@@ -216,3 +216,25 @@ def test_first_run_without_reference_fails_loudly(settings: Settings, web: FakeW
 def test_unknown_country(pipeline: Pipeline) -> None:
     with pytest.raises(ValueError, match="unknown countries"):
         pipeline.update(["XX"])
+
+
+def test_a_month_published_without_usable_rows_is_not_an_error(
+    pipeline: Pipeline, web: FakeWeb, settings: Settings
+) -> None:
+    # VRA 2020-02/03: every time and status is ANAC's export artifact, so no flight can be
+    # identified; the month loads empty and says why in the manifest.
+    url = next(u for u in web.pages if u.endswith("VRA_20206.csv"))
+    blob = b'"Microsoft.SqlServer.Dts.Pipeline.BlobColumn"'
+    lines = web.pages[url].split(b"\n")
+    broken = [lines[0], lines[1]]
+    for line in lines[2:]:
+        cells = line.split(b";")
+        if len(cells) == 12:
+            cells[6:11] = [blob] * 5
+            broken.append(b";".join(cells))
+    web.pages[url] = b"\n".join(broken) + b"\n"
+    report = pipeline.update()
+    assert report.ok, [s.errors for s in report.sources]
+    state = Manifest.load(settings.manifest_path).resources["br_anac_vra/2020-06"]
+    assert state.stats["rows_without_time_dropped"] > 0
+    assert state.stats["status_not_published"] == state.stats["rows_without_time_dropped"]
