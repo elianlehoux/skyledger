@@ -386,6 +386,10 @@ contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they 
   airport from a small airport inside a reporting country are lost (that country's
   departure is not published, and the arrival is dropped as a duplicate).
 - Domestic flights are declared at both ends too; the same rule keeps them once.
+- Basel-Mulhouse (LFSB) is a binational airport published twice, as `FR_LFSB` and
+  `CH_LFSB` (French and Swiss sectors). Both are the same airport pair, so they are added
+  up into one row (Porto → Basel, 2018‑11: 9,284 + 0 passengers).
+- Some values carry a flag after the missing mark (`: @C`, confidential): missing.
 - No airline, cargo, mail or scheduled/charter split: `airline_*` null (`airline_source`
   `""`), `service` `other`, `cargo_kg`/`mail_kg` null. `market` is `domestic` when both
   airports are in the same country.

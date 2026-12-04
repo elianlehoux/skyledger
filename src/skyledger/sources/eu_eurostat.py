@@ -233,7 +233,17 @@ class EurostatRoutes(Source):
             .otherwise(pl.lit(Market.INTERNATIONAL.value))
             .alias("market"),
             *MEASURES.values(),
-        ).with_columns(
+        )
+        # Basel-Mulhouse (LFSB) is published twice, as FR_LFSB and CH_LFSB (its French and
+        # Swiss sectors): the same airport pair, different flights, so they are added up.
+        known_sum = [
+            pl.when(pl.col(c).is_null().all()).then(None).otherwise(pl.col(c).sum()).alias(c)
+            for c in MEASURES.values()
+        ]
+        out = out.group_by(
+            "year", "month", "origin_source", "destination_source", "market", maintain_order=True
+        ).agg(known_sum)
+        out = out.with_columns(
             pl.lit("").alias("airline_source"),
             pl.lit(Service.OTHER.value).alias("service"),
             pl.lit("").alias("service_raw"),

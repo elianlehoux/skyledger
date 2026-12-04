@@ -176,3 +176,22 @@ def test_european_airports_are_read_from_eurostat_by_default() -> None:
     assert source_for_country("LU") == "EU" and source_for_country("GR") == "EU"
     assert source_for_country("GB") == "EU" and source_for_country("AR") == "AR"
     assert source_for_country("TN") is None and source_for_country(None) is None
+
+
+def test_basel_mulhouse_sectors_are_added_up(
+    tmp_path: Path, http: HttpClient, reference: Reference
+) -> None:
+    # Real case, avia_par_pt 2018-11: Porto -> Basel-Mulhouse published under FR and CH
+    text = (
+        "freq,unit,tra_meas,airp_pr\\TIME_PERIOD\t2018-11 \n"
+        "M,PAS,PAS_BRD_DEP,PT_LPPR_FR_LFSB\t9284 \n"
+        "M,PAS,PAS_BRD_DEP,PT_LPPR_CH_LFSB\t0 \n"
+        "M,SEAT,ST_PAS_DEP,PT_LPPR_FR_LFSB\t10040 \n"
+        "M,SEAT,ST_PAS_DEP,PT_LPPR_CH_LFSB\t4 \n"
+    )
+    path = tmp_path / "avia_par_pt.tsv.gz"
+    path.write_bytes(gzip.compress(text.encode()))
+    out = routes(http, reference, "lu", path)
+    assert out.select(
+        "origin_source", "destination_source", "passengers", "seats", "flights"
+    ).rows() == [("LPPR", "LFSB", 9284, 10044, None)]
