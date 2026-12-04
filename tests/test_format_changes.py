@@ -7,6 +7,7 @@ with a raw Python error, keep every file already written, and still update the r
 
 from __future__ import annotations
 
+import gzip
 import json
 import shutil
 from collections.abc import Callable
@@ -21,6 +22,8 @@ from skyledger.sources.br_anac import STATS_PAGE, VRA_ROOT
 from skyledger.sources.cl_jac import CKAN_API as CL_CKAN_API
 from skyledger.sources.cl_jac import PACKAGE_ID as CL_PACKAGE_ID
 from skyledger.sources.co_aerocivil import year_url, years_url
+from skyledger.sources.eu_eurostat import DATA_URL as EU_DATA_URL
+from skyledger.sources.eu_eurostat import TOC_URL as EU_TOC
 from skyledger.storage import Manifest
 from tests.conftest import GOVBR, NOW, FakeWeb, fixture_bytes
 
@@ -35,6 +38,7 @@ CL_CURRENT = next(
 )
 CO_YEARS = years_url()
 CO_2026 = year_url(2026)
+EU_LU = EU_DATA_URL.format(code="avia_par_lu")
 HTML_ERROR = b"<!DOCTYPE html><html><body><h1>Em manuten\xc3\xa7\xc3\xa3o</h1></body></html>"
 
 
@@ -59,6 +63,17 @@ def replace(url: str, old: bytes, new: bytes) -> Callable[[FakeWeb], None]:
         target = ar_2026(web) if url == "AR_2026" else url
         assert old in web.pages[target], old
         republish(web, target, web.pages[target].replace(old, new))
+
+    return go
+
+
+def regzip(url: str, old: bytes, new: bytes) -> Callable[[FakeWeb], None]:
+    """Like :func:`replace`, inside a gzip file."""
+
+    def go(web: FakeWeb) -> None:
+        text = gzip.decompress(web.pages[url])
+        assert old in text, old
+        republish(web, url, gzip.compress(text.replace(old, new)))
 
     return go
 
@@ -155,6 +170,17 @@ CASES: list[tuple[str, Callable[[FakeWeb], None], str, str, str]] = [
      "co_aerocivil", "co_aerocivil_traffic/2026", "'X'"),
     ("co html instead of csv", serve(CO_2026, HTML_ERROR),
      "co_aerocivil", "co_aerocivil_traffic/2026", "HTML page instead of a CSV"),
+    # Europe (Eurostat)
+    ("eu catalogue without route tables", serve(EU_TOC, b'"title"\t"code"\t"type"\n'),
+     "eu_eurostat", "eu_eurostat_routes", "no avia_par_* tables"),
+    ("eu html instead of gzip", serve(EU_LU, HTML_ERROR),
+     "eu_eurostat", "eu_eurostat_routes/lu", "not a gzip file"),
+    ("eu dimensions reordered", regzip(EU_LU, b"freq,unit,tra_meas,airp_pr", b"freq,tra_meas,unit,airp_pr"),
+     "eu_eurostat", "eu_eurostat_routes/lu", "first column is"),
+    ("eu airport pair reshaped", regzip(EU_LU, b"LU_ELLX_DE_EDDF", b"LU_ELLX_DE-EDDF"),
+     "eu_eurostat", "eu_eurostat_routes/lu", "airport pairs"),
+    ("eu new value notation", regzip(EU_LU, b"\t7687 ", b"\t7.687 "),
+     "eu_eurostat", "eu_eurostat_routes/lu", "unreadable values"),
 ]  # fmt: skip
 
 

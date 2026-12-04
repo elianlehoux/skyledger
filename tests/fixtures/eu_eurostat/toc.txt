@@ -1,0 +1,3 @@
+"title"	"code"	"type"	"last update of data"	"last table structure change"	"data start"	"data end"	"values"
+"                    Air passenger transport routes between partner airports and main airports in Luxembourg"	"avia_par_lu"	"dataset"	"22.10.2025"	"22.10.2025"	"1993"	"2024-Q4"	123222
+"                    Air passenger transport routes between partner airports and main airports in the United Kingdom"	"avia_par_uk"	"dataset"	"17.07.2025"	"18.09.2025"	"1993"	"2019-Q4"	4015499

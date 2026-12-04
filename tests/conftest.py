@@ -27,6 +27,8 @@ from skyledger.sources.cl_jac import CKAN_API as CL_CKAN_API
 from skyledger.sources.cl_jac import FILES as CL_FILES
 from skyledger.sources.cl_jac import PACKAGE_ID as CL_PACKAGE_ID
 from skyledger.sources.co_aerocivil import year_url, years_url
+from skyledger.sources.eu_eurostat import DATA_URL as EU_DATA_URL
+from skyledger.sources.eu_eurostat import TOC_URL as EU_TOC_URL
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -66,7 +68,7 @@ class FakeWeb:
         return [
             u
             for m, u in self.requests
-            if m == "GET" and (u.endswith((".csv", "/file")) or ".csv?" in u)
+            if m == "GET" and (u.endswith((".csv", "/file")) or ".csv?" in u or "format=TSV" in u)
         ]
 
 
@@ -107,6 +109,9 @@ def default_pages() -> dict[str, bytes]:
     pages[years_url()] = fixture_bytes("co_aerocivil", "years.json")
     for row in json.loads(pages[years_url()]):
         pages[year_url(int(row["a_o"]))] = fixture_bytes("co_aerocivil", f"{row['a_o']}.csv")
+    pages[EU_TOC_URL] = fixture_bytes("eu_eurostat", "toc.txt")
+    for code in ("avia_par_lu", "avia_par_uk"):
+        pages[EU_DATA_URL.format(code=code)] = fixture_bytes("eu_eurostat", f"{code}.tsv.gz")
     return pages
 
 

@@ -57,7 +57,7 @@ def test_first_run_writes_every_resource(pipeline: Pipeline, settings: Settings)
     report = pipeline.update()
     assert report.ok and report.changed
     outcomes = {o.key: o.status for s in report.sources for o in s.outcomes}
-    assert set(outcomes.values()) == {"updated"} and len(outcomes) == 11
+    assert set(outcomes.values()) == {"updated"} and len(outcomes) == 13
     manifest = Manifest.load(settings.manifest_path)
     assert manifest.reference is not None
     state = manifest.resources["br_anac_vra/2026-10"]
@@ -68,7 +68,7 @@ def test_first_run_writes_every_resource(pipeline: Pipeline, settings: Settings)
     for rel, sha in file_shas(settings).items():
         assert (settings.data_dir / rel).exists() and len(sha) == 64
     routes = table(settings, "route_monthly")
-    assert set(routes["source_country"]) == {"BR", "AR", "CL", "CO"}
+    assert set(routes["source_country"]) == {"BR", "AR", "CL", "CO", "EU"}
     assert not routes.select(
         "source_dataset", "year", "month", "airline_source", "origin_source",
         "destination_source", "market", "service_raw",
@@ -145,7 +145,7 @@ def test_failing_source_does_not_stop_the_others(
     assert br.ok and len(br.outcomes) == 5
     assert ar.errors == [f"ar_anac_movements: discovery failed: HTTP 500 — {CKAN_API}"]
     assert all(s.ok for s in others)
-    assert set(table(settings, "route_monthly")["source_country"]) == {"BR", "CL", "CO"}
+    assert set(table(settings, "route_monthly")["source_country"]) == {"BR", "CL", "CO", "EU"}
 
 
 def test_format_change_fails_cleanly_and_keeps_last_good_data(

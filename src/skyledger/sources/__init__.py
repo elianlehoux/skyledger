@@ -8,12 +8,25 @@ from skyledger.sources.base import Source
 from skyledger.sources.br_anac import BrazilANAC
 from skyledger.sources.cl_jac import ChileJAC
 from skyledger.sources.co_aerocivil import ColombiaAerocivil
+from skyledger.sources.eu_eurostat import COVERED_ISO as EU_COVERED_ISO
+from skyledger.sources.eu_eurostat import EurostatRoutes
 
 REGISTRY: dict[str, type[Source]] = {
     BrazilANAC.country: BrazilANAC,
     ArgentinaANAC.country: ArgentinaANAC,
     ChileJAC.country: ChileJAC,
     ColombiaAerocivil.country: ColombiaAerocivil,
+    EurostatRoutes.country: EurostatRoutes,
 }
 
-__all__ = ["REGISTRY", "Source"]
+
+def source_for_country(iso: str | None) -> str | None:
+    """The source that reports airports of country ``iso`` (ISO 3166), if one does."""
+    if iso in REGISTRY:
+        return iso
+    if iso in EU_COVERED_ISO:
+        return EurostatRoutes.country
+    return None
+
+
+__all__ = ["REGISTRY", "Source", "source_for_country"]
