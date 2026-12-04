@@ -14,6 +14,7 @@ from pathlib import Path
 import polars as pl
 
 from skyledger.schema import (
+    AIRLINE_IATA,
     AIRLINE_ICAO,
     AIRLINES,
     AIRPORT_ICAO,
@@ -41,11 +42,13 @@ class AirportCodes(StrEnum):
     """How a source writes airport identifiers."""
 
     ICAO = "icao"  # the source publishes ICAO codes
+    IATA = "iata"  # the source publishes IATA codes (city codes such as 'NYC' stay null)
     ALIAS_THEN_ICAO = "alias_then_icao"  # national codes, ICAO for foreign airports
 
 
 class AirlineCodes(StrEnum):
     ICAO = "icao"  # the source publishes ICAO designators
+    IATA = "iata"  # the source publishes IATA designators (resolved only when unambiguous)
     NAME = "name"  # the source publishes names only
 
 
@@ -108,6 +111,17 @@ class Reference:
             .unique("icao", keep="first", maintain_order=True)
         )
 
+    def _airports_by_iata(self) -> pl.DataFrame:
+        """IATA -> ICAO for open airports. A code shared by several airports of the same
+        rank is ambiguous and left out, so it resolves to null rather than a guess."""
+        rank = pl.col("airport_type").replace_strict(_TYPE_RANK, default=8, return_dtype=pl.Int8)
+        open_airports = self.airports.filter(
+            pl.col("iata").is_not_null() & pl.col("icao").is_not_null()
+            & (pl.col("airport_type") != "closed")
+        ).with_columns(rank.alias("__rank"))  # fmt: skip
+        best = open_airports.filter(pl.col("__rank") == pl.col("__rank").min().over("iata"))
+        return best.filter(pl.len().over("iata") == 1).select("iata", "icao")
+
     def _aliases(self, country: str, entity: EntityKind) -> pl.DataFrame:
         return self.aliases.filter(
             (pl.col("source_country") == country) & (pl.col("entity") == entity.value)
@@ -125,6 +139,16 @@ class Reference:
         published_icao = pl.when(source.str.contains(AIRPORT_ICAO)).then(source)
         if codes is AirportCodes.ICAO:
             out = df.with_columns(published_icao.alias(icao_col))
+        elif codes is AirportCodes.IATA:
+            by_iata = self._airports_by_iata().select(
+                pl.col("iata").alias("__iata"), pl.col("icao").alias(icao_col)
+            )
+            out = (
+                df.drop(icao_col, strict=False)
+                .with_columns(source.alias("__iata"))
+                .join(by_iata, on="__iata", how="left")
+                .drop("__iata")
+            )
         else:
             via_alias = (
                 self._aliases(country, EntityKind.AIRPORT)
@@ -177,6 +201,19 @@ class Reference:
             published = pl.when(source.str.contains(AIRLINE_ICAO)).then(source)
             out = df.with_columns(published.alias("airline_icao")).join(
                 airlines.drop("__airline_id"), on="airline_icao", how="left"
+            )
+        elif codes is AirlineCodes.IATA:
+            iata = airlines.filter(pl.col("airline_iata").is_not_null())
+            unique = iata.filter(pl.len().over("airline_iata") == 1).select(
+                pl.col("airline_iata").alias("__iata"), "airline_icao", "__ref_name"
+            )
+            out = (
+                df.with_columns(source.alias("__iata"))
+                .join(unique, on="__iata", how="left")
+                .with_columns(
+                    pl.when(source.str.contains(AIRLINE_IATA)).then(source).alias("airline_iata")
+                )
+                .drop("__iata")
             )
         else:
             names = self._aliases(country, EntityKind.AIRLINE).rename(
