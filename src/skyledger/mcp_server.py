@@ -55,8 +55,9 @@ REFERENCE_SOURCES: list[dict[str, Any]] = [
 ]  # fmt: skip
 
 INSTRUCTIONS = """\
-Official open civil-aviation statistics for Brazil (ANAC), Argentina (ANAC), Chile (JAC)
-and Colombia (Aerocivil), unified into one schema and stored locally. Start with
+Official open civil-aviation statistics for Brazil (ANAC), Argentina (ANAC), Chile (JAC),
+Colombia (Aerocivil) and Europe (Eurostat: EU members, EFTA, candidate countries and the UK
+until 2019, source_country 'EU'), unified into one schema and stored locally. Start with
 list_sources to see which months are loaded.
 
 - Airlines can be given by name ("Aerolíneas Argentinas", "latam"), ICAO (ARG), IATA (AR)
@@ -66,7 +67,8 @@ list_sources to see which months are loaded.
 - A null value means the source does not publish that figure; 0 means it was published as
   zero. Never present a null as zero. Argentina publishes no seats or cargo; Chile no
   flights, seats or service type; Colombia only paying passengers (use passengers_paid)
-  and no cargo.
+  and no cargo; Eurostat no airlines, cargo or service type, only main airports (over
+  150,000 passengers a year), and its months arrive about a year late.
 - A flight between two covered countries appears in both countries' data; results carry
   source_country so they are not added together by mistake.
 - Every answer lists its sources (with license and attribution) and the months it covers;
@@ -75,7 +77,10 @@ list_sources to see which months are loaded.
 
 Country = Annotated[
     str | None,
-    Field(description="Source country: 'BR', 'AR', 'CL' or 'CO'. Omit for every loaded country."),
+    Field(
+        description="Source country: 'BR', 'AR', 'CL', 'CO' or 'EU' (Eurostat). "
+        "Omit for every loaded country."
+    ),
 ]
 Start = Annotated[str | None, Field(description="First month, 'YYYY' or 'YYYY-MM'.")]
 End = Annotated[str | None, Field(description="Last month, 'YYYY' or 'YYYY-MM'.")]
@@ -369,7 +374,8 @@ def build_server(
             str | None,
             Field(
                 description="Source country to read. Default: the airport's own country "
-                "when it is covered (avoids counting BR-AR flights twice)."
+                "when it is covered, 'EU' for European airports (avoids counting BR-AR "
+                "flights twice)."
             ),
         ] = None,
         service: ServiceArg = None,

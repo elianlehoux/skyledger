@@ -29,7 +29,7 @@ import polars as pl
 from skyledger.config import Settings
 from skyledger.reference import Reference, fold_expr
 from skyledger.schema import AIRPORT_IATA, AIRPORT_ICAO, TABLES, Market, Service
-from skyledger.sources import REGISTRY
+from skyledger.sources import REGISTRY, source_for_country
 from skyledger.sources.base import fold
 
 DATA_TABLES = ("route_monthly", "flights", "movements")
@@ -415,8 +415,9 @@ class Database:
     ) -> pl.DataFrame:
         """Monthly departures and arrivals at one airport.
 
-        For an airport in a covered country (BR, AR, CL, CO) only that country's source is used
-        by default: flights between two covered countries appear in both sources.
+        For an airport in a covered country only the source reporting that country is used by
+        default (BR, AR, CL, CO, or EU for European airports): flights between two covered
+        countries appear in both sources.
         """
         groups = {
             "month": [],
@@ -428,8 +429,7 @@ class Database:
         if by not in groups:
             raise ValueError(f"by must be one of {sorted(groups)}, got {by!r}")
         if country is None:
-            home = self.airport_country(airport)
-            country = home if home in REGISTRY else None
+            country = source_for_country(self.airport_country(airport))
         out_col, code = self._airport_column(airport, "origin")
         in_col = out_col.replace("origin", "destination")
         where = _Where()
