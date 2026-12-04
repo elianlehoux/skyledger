@@ -21,11 +21,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient, sha256_file
-from aerolatam.storage import Manifest
+from skyledger.config import Settings
+from skyledger.http import HttpClient, sha256_file
+from skyledger.storage import Manifest
 
-log = logging.getLogger("aerolatam")
+log = logging.getLogger("skyledger")
 
 GITHUB_API = "https://api.github.com"
 TAG_PREFIX = "data-"
@@ -116,14 +116,14 @@ def release_notes(
     check: dict[str, Any] | None = None,
 ) -> str:
     """Markdown body for a ``data-*`` release: coverage, licenses and what changed."""
-    from aerolatam.pipeline import coverage  # avoids an import cycle at module load
-    from aerolatam.sources import REGISTRY
+    from skyledger.pipeline import coverage  # avoids an import cycle at module load
+    from skyledger.sources import REGISTRY
 
     spans = {row["dataset"]: row for row in coverage(settings).iter_rows(named=True)}
     lines = [
-        "Prebuilt aerolatam tables, built from the official open data listed below.",
+        "Prebuilt skyledger tables, built from the official open data listed below.",
         "",
-        "Install with `aerolatam update --prebuilt` (newest) or `--prebuilt --tag <tag>`.",
+        "Install with `skyledger update --prebuilt` (newest) or `--prebuilt --tag <tag>`.",
         "",
         "| Dataset | Country | Months | License | Source |",
         "|---|---|---|---|---|",

@@ -8,12 +8,12 @@ import httpx
 import polars as pl
 import pytest
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.pipeline import Pipeline
-from aerolatam.reference.build import AR_AERODROMES_CSV_URL, AR_AERODROMES_URL, OURAIRPORTS_URL
-from aerolatam.sources.ar_anac import CKAN_API, PACKAGE_ID
-from aerolatam.storage import Manifest
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.pipeline import Pipeline
+from skyledger.reference.build import AR_AERODROMES_CSV_URL, AR_AERODROMES_URL, OURAIRPORTS_URL
+from skyledger.sources.ar_anac import CKAN_API, PACKAGE_ID
+from skyledger.storage import Manifest
 from tests.conftest import GOVBR, NOW, FakeWeb
 
 PACKAGE_URL = f"{CKAN_API}?id={PACKAGE_ID}"

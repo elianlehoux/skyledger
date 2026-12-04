@@ -1,8 +1,8 @@
 """Checks on a whole data folder, beyond what one file's schema contract can see.
 
-Each resource is validated when it is written (:func:`aerolatam.schema.validate`). These
+Each resource is validated when it is written (:func:`skyledger.schema.validate`). These
 checks look across files: the manifest against the disk, keys repeated between files,
-months in the future or missing, and figures that look wrong. ``aerolatam check`` runs
+months in the future or missing, and figures that look wrong. ``skyledger check`` runs
 them; the data workflow runs it before publishing a release.
 
 *Errors* mean the folder must not be published. *Warnings* are things a person should
@@ -20,11 +20,11 @@ from typing import Any, Literal
 import duckdb
 import polars as pl
 
-from aerolatam.config import Settings
-from aerolatam.http import sha256_file
-from aerolatam.reference import Reference
-from aerolatam.schema import TABLES
-from aerolatam.storage import Manifest
+from skyledger.config import Settings
+from skyledger.http import sha256_file
+from skyledger.reference import Reference
+from skyledger.schema import TABLES
+from skyledger.storage import Manifest
 
 DATA_TABLES = ("route_monthly", "flights", "movements")
 #: Keys repeated between files: above this share of a table's rows it is an error.

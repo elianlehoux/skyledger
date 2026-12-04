@@ -21,8 +21,8 @@ from pathlib import Path
 import polars as pl
 from pydantic import BaseModel, Field
 
-from aerolatam.http import sha256_file
-from aerolatam.schema import TABLES
+from skyledger.http import sha256_file
+from skyledger.schema import TABLES
 
 MANIFEST_VERSION = 1
 

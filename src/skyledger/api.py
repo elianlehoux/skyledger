@@ -1,14 +1,14 @@
-"""Public functions: ``import aerolatam as al``.
+"""Public functions: ``import skyledger as sky``.
 
->>> al.update(countries=["BR", "AR"])                   # build from the official sources
->>> al.update(mode="prebuilt")                          # or download the prebuilt dataset
->>> al.routes(country="AR", year=2026, airline="Aerolíneas Argentinas")
->>> al.airport_traffic("SAEZ", start="2026-01", end="2026-06")
->>> al.new_routes(since="2026-06")
->>> al.query("SELECT airline_name, sum(passengers) FROM route_monthly GROUP BY 1")
+>>> sky.update(countries=["BR", "AR"])                   # build from the official sources
+>>> sky.update(mode="prebuilt")                          # or download the prebuilt dataset
+>>> sky.routes(country="AR", year=2026, airline="Aerolíneas Argentinas")
+>>> sky.airport_traffic("SAEZ", start="2026-01", end="2026-06")
+>>> sky.new_routes(since="2026-06")
+>>> sky.query("SELECT airline_name, sum(passengers) FROM route_monthly GROUP BY 1")
 
-The module-level functions share one :class:`~aerolatam.query.Database` built from
-``AEROLATAM_*`` environment variables; :func:`connect` gives an independent one.
+The module-level functions share one :class:`~skyledger.query.Database` built from
+``SKYLEDGER_*`` environment variables; :func:`connect` gives an independent one.
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from typing import Any, Literal
 
 import polars as pl
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.pipeline import Pipeline, UpdateReport
-from aerolatam.query import Database, Period, TrafficBy
-from aerolatam.release import PrebuiltResult, download_prebuilt
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.pipeline import Pipeline, UpdateReport
+from skyledger.query import Database, Period, TrafficBy
+from skyledger.release import PrebuiltResult, download_prebuilt
 
 _default: Database | None = None
 

@@ -9,6 +9,6 @@ htmlcov/
 dist/
 # local data cache and outputs: never commit raw data
 /data/
-.aerolatam/
+.skyledger/
 *.parquet
 !tests/fixtures/**/*.parquet

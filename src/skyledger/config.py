@@ -1,7 +1,7 @@
 """Runtime configuration.
 
-Values come from keyword arguments, then ``AEROLATAM_*`` environment variables, then
-defaults. Example: ``AEROLATAM_DATA_DIR=/data aerolatam update``.
+Values come from keyword arguments, then ``SKYLEDGER_*`` environment variables, then
+defaults. Example: ``SKYLEDGER_DATA_DIR=/data skyledger update``.
 """
 
 from __future__ import annotations
@@ -12,15 +12,15 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt
 
-from aerolatam import __version__
+from skyledger import __version__
 
-ENV_PREFIX = "AEROLATAM_"
+ENV_PREFIX = "SKYLEDGER_"
 
 
 def _default_data_dir() -> Path:
     xdg = os.environ.get("XDG_DATA_HOME")
     base = Path(xdg) if xdg else Path.home() / ".local" / "share"
-    return base / "aerolatam"
+    return base / "skyledger"
 
 
 class Settings(BaseModel):
@@ -40,10 +40,10 @@ class Settings(BaseModel):
     http_retries: PositiveInt = Field(default=4, description="Attempts per request.")
     http_backoff: PositiveFloat = Field(default=2.0, description="Base seconds of backoff.")
     user_agent: str = Field(
-        default=f"aerolatam/{__version__} (+https://github.com/aerolatam/aerolatam)",
+        default=f"skyledger/{__version__} (+https://github.com/elianlehoux/skyledger)",
     )
     release_repo: str = Field(
-        default="aerolatam/aerolatam",
+        default="elianlehoux/skyledger",
         pattern=r"^[\w.-]+/[\w.-]+$",
         description="GitHub repository whose 'data-*' releases hold the prebuilt dataset.",
     )
@@ -70,7 +70,7 @@ class Settings(BaseModel):
 
     @classmethod
     def load(cls, **overrides: Any) -> Settings:
-        """Build settings from ``AEROLATAM_*`` environment variables plus overrides."""
+        """Build settings from ``SKYLEDGER_*`` environment variables plus overrides."""
         values: dict[str, Any] = {}
         for name in cls.model_fields:
             env = os.environ.get(ENV_PREFIX + name.upper())

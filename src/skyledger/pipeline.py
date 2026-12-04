@@ -3,7 +3,7 @@
 * Incremental: a resource is downloaded only when its listing metadata (URL, date, ETag,
   size) changed, and re-processed only when its content checksum changed or the reference
   tables were rebuilt.
-* Idempotent: each resource replaces its own Parquet files (see :mod:`aerolatam.storage`).
+* Idempotent: each resource replaces its own Parquet files (see :mod:`skyledger.storage`).
 * Isolated failures: an error in one source or resource is recorded and the rest goes on;
   the report says what failed and why.
 """
@@ -21,21 +21,21 @@ from typing import Literal
 
 import polars as pl
 
-from aerolatam.config import Settings
-from aerolatam.http import DownloadError, HttpClient, sha256_file
-from aerolatam.reference import Reference
-from aerolatam.reference.build import (
+from skyledger.config import Settings
+from skyledger.http import DownloadError, HttpClient, sha256_file
+from skyledger.reference import Reference
+from skyledger.reference.build import (
     AR_AERODROMES_CSV_URL,
     AR_AERODROMES_URL,
     OURAIRPORTS_URL,
     build_reference,
 )
-from aerolatam.schema import TABLES, validate
-from aerolatam.sources import REGISTRY, Source
-from aerolatam.sources.base import Resource, SourceFormatError
-from aerolatam.storage import Manifest, ReferenceState, ResourceState, Storage
+from skyledger.schema import TABLES, validate
+from skyledger.sources import REGISTRY, Source
+from skyledger.sources.base import Resource, SourceFormatError
+from skyledger.storage import Manifest, ReferenceState, ResourceState, Storage
 
-log = logging.getLogger("aerolatam")
+log = logging.getLogger("skyledger")
 
 Status = Literal["updated", "unchanged", "failed"]
 
@@ -91,7 +91,7 @@ class UpdateReport:
 def _curated_digest() -> str:
     digest = hashlib.sha256()
     for name in ("airlines.csv", "airline_aliases.csv"):
-        digest.update(files("aerolatam.reference").joinpath("data", name).read_bytes())
+        digest.update(files("skyledger.reference").joinpath("data", name).read_bytes())
     return digest.hexdigest()
 
 

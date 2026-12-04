@@ -12,10 +12,10 @@ import pytest
 from mcp import Client, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
 
-from aerolatam.config import Settings
-from aerolatam.mcp_server import build_server
-from aerolatam.pipeline import coverage
-from aerolatam.query import Database
+from skyledger.config import Settings
+from skyledger.mcp_server import build_server
+from skyledger.pipeline import coverage
+from skyledger.query import Database
 
 TOOLS = {"list_sources", "route_traffic", "airline_summary", "airport_traffic",
          "new_routes", "run_sql"}  # fmt: skip
@@ -179,15 +179,15 @@ def test_empty_folder_then_data_arrives(built: Settings, tmp_path: Path) -> None
     empty = call(server, "route_traffic")
     assert empty["data"] == [] and empty["period"] is None
     assert "no data is loaded yet" in empty["notes"][-1]
-    shutil.copytree(built.data_dir, settings.data_dir)  # as `aerolatam update` would
+    shutil.copytree(built.data_dir, settings.data_dir)  # as `skyledger update` would
     assert call(server, "route_traffic", {"limit": 1})["rows"] == 1
 
 
 def test_stdio_entry_point(built: Settings) -> None:
     params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "aerolatam.cli", "mcp", "--timeout", "5"],
-        env={**os.environ, "AEROLATAM_DATA_DIR": str(built.data_dir)},
+        args=["-m", "skyledger.cli", "mcp", "--timeout", "5"],
+        env={**os.environ, "SKYLEDGER_DATA_DIR": str(built.data_dir)},
     )
 
     async def go() -> tuple[set[str], dict[str, Any] | None]:

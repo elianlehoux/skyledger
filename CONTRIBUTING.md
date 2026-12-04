@@ -1,4 +1,4 @@
-# Contributing to aerolatam
+# Contributing to skyledger
 
 Thanks for helping. Bug reports, fixes for a source that changed its format, and new
 countries are all welcome. Issues and pull requests can be written in English, Spanish or
@@ -36,7 +36,7 @@ The daily data workflow opens an issue labelled `data-update` when a source fail
 message says `source format changed`, the publisher changed something:
 
 1. Download the new file and see what changed.
-2. Update the connector in `src/aerolatam/sources/` (an accepted column, label or format).
+2. Update the connector in `src/skyledger/sources/` (an accepted column, label or format).
 3. Add the new case to the fixtures, and to `tests/test_format_changes.py` if it is a new
    kind of breakage.
 4. Note it under "Findings" in `docs/sources.md`.
@@ -46,7 +46,7 @@ A message such as `HTTP 503` means the site was down: nothing to fix, the next r
 ## Adding a country
 
 The roadmap lists Colombia (Aerocivil), Chile (JAC) and Mexico (AFAC); others are welcome.
-A country is one module in `src/aerolatam/sources/`. Brazil (`br_anac.py`) and Argentina
+A country is one module in `src/skyledger/sources/`. Brazil (`br_anac.py`) and Argentina
 (`ar_anac.py`) are complete examples to copy from.
 
 ### 1. Research the source
@@ -66,8 +66,8 @@ mapping before the code.
 
 ### 2. Write the connector
 
-Create `src/aerolatam/sources/<cc>_<agency>.py`, for example `co_aerocivil.py`, with a
-subclass of `Source` (`src/aerolatam/sources/base.py`):
+Create `src/skyledger/sources/<cc>_<agency>.py`, for example `co_aerocivil.py`, with a
+subclass of `Source` (`src/skyledger/sources/base.py`):
 
 ```python
 class ColombiaAerocivil(Source):
@@ -104,10 +104,10 @@ failing on unknown ones), `parse_count` and `parse_decimal` (numbers with decima
 `reference.resolve_airlines(..., codes=AirlineCodes.ICAO or NAME)` and
 `reference.add_distance`.
 
-Then register the class in `REGISTRY` in `src/aerolatam/sources/__init__.py`.
+Then register the class in `REGISTRY` in `src/skyledger/sources/__init__.py`.
 
 National airport codes and airline names go into the curated tables in
-`src/aerolatam/reference/data/` (`airline_aliases.csv`, `airlines.csv`), never guessed:
+`src/skyledger/reference/data/` (`airline_aliases.csv`, `airlines.csv`), never guessed:
 add only mappings you can check.
 
 ### 3. Add fixtures
@@ -126,15 +126,15 @@ Pick rows that cover the quirks: unknown codes, blank fields, each label value.
   fixtures, quirks, and format changes that must raise `SourceFormatError`.
 - Add your files to `tests/test_format_changes.py` (a renamed column, an empty file, an HTML
   page instead of a CSV).
-- If you changed `src/aerolatam/schema.py`, regenerate the docs:
-  `uv run python -m aerolatam.schema > docs/schema.md`.
+- If you changed `src/skyledger/schema.py`, regenerate the docs:
+  `uv run python -m skyledger.schema > docs/schema.md`.
 
 ### 5. Try it on the real data
 
 ```bash
-uv run aerolatam -v --data-dir /tmp/aerolatam update --countries CO --min-year 2025
-uv run aerolatam --data-dir /tmp/aerolatam check
-uv run aerolatam --data-dir /tmp/aerolatam query "SELECT year, month, sum(flights) FROM route_monthly WHERE source_country = 'CO' GROUP BY ALL ORDER BY ALL"
+uv run skyledger -v --data-dir /tmp/skyledger update --countries CO --min-year 2025
+uv run skyledger --data-dir /tmp/skyledger check
+uv run skyledger --data-dir /tmp/skyledger query "SELECT year, month, sum(flights) FROM route_monthly WHERE source_country = 'CO' GROUP BY ALL ORDER BY ALL"
 ```
 
 Compare a few totals with figures the agency publishes itself, and write the comparison
@@ -146,7 +146,7 @@ in the pull request.
 - [ ] The connector is registered, and `DatasetInfo` has license and attribution.
 - [ ] Fixtures are small real samples; no large raw files.
 - [ ] Contract, source and format-change tests pass; ruff and mypy are clean.
-- [ ] `aerolatam check` passes on a real update; totals were compared with the agency's.
+- [ ] `skyledger check` passes on a real update; totals were compared with the agency's.
 - [ ] `DATA_LICENSE.md` and the sources table in `README.md` list the new dataset.
 
 ## License

@@ -44,4 +44,4 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       # The tests use small fixtures served by a fake web: no network access is needed.
-      - run: uv run pytest --cov=aerolatam --cov-report=term-missing
+      - run: uv run pytest --cov=skyledger --cov-report=term-missing

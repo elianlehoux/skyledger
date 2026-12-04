@@ -1,6 +1,6 @@
-"""MCP server: the local aerolatam tables as tools for an AI assistant.
+"""MCP server: the local skyledger tables as tools for an AI assistant.
 
-Run it with ``aerolatam mcp`` (stdio). Every tool answers with the same envelope::
+Run it with ``skyledger mcp`` (stdio). Every tool answers with the same envelope::
 
     {"data": [...], "rows": n, "truncated": bool,
      "period": {"from": "2026-01", "to": "2026-06"},   # months behind the answer
@@ -25,14 +25,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from aerolatam import __version__
-from aerolatam.config import Settings
-from aerolatam.pipeline import coverage
-from aerolatam.query import YM, Database, QueryError, TrafficBy, period_key
-from aerolatam.reference.build import AR_AERODROMES_URL, OURAIRPORTS_URL
-from aerolatam.schema import TABLES, Market, Service
-from aerolatam.sources import REGISTRY
-from aerolatam.storage import Manifest
+from skyledger import __version__
+from skyledger.config import Settings
+from skyledger.pipeline import coverage
+from skyledger.query import YM, Database, QueryError, TrafficBy, period_key
+from skyledger.reference.build import AR_AERODROMES_URL, OURAIRPORTS_URL
+from skyledger.schema import TABLES, Market, Service
+from skyledger.sources import REGISTRY
+from skyledger.storage import Manifest
 
 DEFAULT_LIMIT = 100
 MAX_LIMIT = 1000
@@ -137,7 +137,7 @@ def build_server(
     sandbox = Database(settings, sandboxed=True)
 
     def fresh() -> None:
-        """Reopen the views when `aerolatam update` changed the data meanwhile."""
+        """Reopen the views when `skyledger update` changed the data meanwhile."""
         path = settings.manifest_path
         stamp = path.stat().st_mtime_ns if path.exists() else None
         if stamp != state["stamp"]:
@@ -192,7 +192,7 @@ def build_server(
         if truncated:
             notes.append(f"showing {limit} of {frame.height} rows; narrow filters or raise limit")
         if frame.is_empty() and not Manifest.load(settings.manifest_path).resources:
-            notes.append("no data is loaded yet: run `aerolatam update` (or update --prebuilt)")
+            notes.append("no data is loaded yet: run `skyledger update` (or update --prebuilt)")
         return {
             **extra,
             "data": _records(frame.head(limit)),
@@ -204,11 +204,11 @@ def build_server(
         }
 
     server = MCPServer(
-        "aerolatam",
-        title="aerolatam — Latin American aviation open data",
+        "skyledger",
+        title="skyledger — Latin American aviation open data",
         instructions=INSTRUCTIONS,
         version=__version__,
-        website_url="https://github.com/aerolatam/aerolatam",
+        website_url="https://github.com/elianlehoux/skyledger",
     )
 
     @server.tool(annotations=READ_ONLY)
@@ -223,7 +223,7 @@ def build_server(
                 for t in ("route_monthly", "flights", "movements", "airports", "airlines")
             }
             notes = [] if manifest.resources else [
-                "no data is loaded yet: run `aerolatam update` (or update --prebuilt)"
+                "no data is loaded yet: run `skyledger update` (or update --prebuilt)"
             ]  # fmt: skip
             return {
                 "sources": sources(TABLES),

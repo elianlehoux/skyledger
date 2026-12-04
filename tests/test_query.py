@@ -8,10 +8,10 @@ from typing import Any
 import polars as pl
 import pytest
 
-from aerolatam.config import Settings
-from aerolatam.query import Database, QueryError, period_key
-from aerolatam.schema import ROUTE_MONTHLY
-from aerolatam.storage import Storage
+from skyledger.config import Settings
+from skyledger.query import Database, QueryError, period_key
+from skyledger.schema import ROUTE_MONTHLY
+from skyledger.storage import Storage
 from tests.conftest import NOW
 
 

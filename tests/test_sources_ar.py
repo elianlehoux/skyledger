@@ -6,11 +6,11 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from aerolatam.http import HttpClient
-from aerolatam.reference import Reference
-from aerolatam.schema import validate
-from aerolatam.sources.ar_anac import COLUMNS, ArgentinaANAC
-from aerolatam.sources.base import Resource, SourceFormatError
+from skyledger.http import HttpClient
+from skyledger.reference import Reference
+from skyledger.schema import validate
+from skyledger.sources.ar_anac import COLUMNS, ArgentinaANAC
+from skyledger.sources.base import Resource, SourceFormatError
 from tests.conftest import FIXTURES, NOW
 
 AR = FIXTURES / "ar_anac"

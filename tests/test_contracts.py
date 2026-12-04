@@ -17,13 +17,13 @@ import polars as pl
 import pytest
 from mcp import Client
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.mcp_server import build_server
-from aerolatam.query import Database
-from aerolatam.reference import Reference
-from aerolatam.schema import TABLES, validate
-from aerolatam.sources import REGISTRY, Source
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.mcp_server import build_server
+from skyledger.query import Database
+from skyledger.reference import Reference
+from skyledger.schema import TABLES, validate
+from skyledger.sources import REGISTRY, Source
 from tests.conftest import NOW
 
 SOURCES = list(REGISTRY.values())

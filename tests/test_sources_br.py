@@ -7,11 +7,11 @@ from zoneinfo import ZoneInfo
 import polars as pl
 import pytest
 
-from aerolatam.http import HttpClient
-from aerolatam.reference import Reference
-from aerolatam.schema import validate
-from aerolatam.sources.base import Resource, SourceFormatError
-from aerolatam.sources.br_anac import BrazilANAC, parse_listing
+from skyledger.http import HttpClient
+from skyledger.reference import Reference
+from skyledger.schema import validate
+from skyledger.sources.base import Resource, SourceFormatError
+from skyledger.sources.br_anac import BrazilANAC, parse_listing
 from tests.conftest import FIXTURES, NOW
 
 BR = FIXTURES / "br_anac"

@@ -7,10 +7,10 @@ A connector turns one published file (a :class:`Resource`) into canonical tables
 for one does not stop the others from updating.
 ``download()`` fetches one resource into the raw cache.
 ``parse()`` reads it into a frame of raw string columns, checking the expected header.
-``normalize()`` maps raw columns to the canonical tables of :mod:`aerolatam.schema`.
+``normalize()`` maps raw columns to the canonical tables of :mod:`skyledger.schema`.
 
 Adding a country = one new module in this package that subclasses :class:`Source`
-and registers it in :data:`aerolatam.sources.REGISTRY`.
+and registers it in :data:`skyledger.sources.REGISTRY`.
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ from typing import ClassVar
 import polars as pl
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from aerolatam.http import Downloaded, HttpClient
-from aerolatam.reference import Reference
+from skyledger.http import Downloaded, HttpClient
+from skyledger.reference import Reference
 
 
 class SourceFormatError(ValueError):

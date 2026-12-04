@@ -22,7 +22,7 @@ def test_relative_links_resolve(doc: Path) -> None:
 
 
 def test_readme_lists_every_dataset() -> None:
-    from aerolatam.sources import REGISTRY
+    from skyledger.sources import REGISTRY
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     licenses = (ROOT / "DATA_LICENSE.md").read_text(encoding="utf-8")

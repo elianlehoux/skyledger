@@ -177,7 +177,7 @@ def _ingested_at() -> Column:
     return Column(
         "ingested_at",
         UTC_DATETIME,
-        "When aerolatam parsed this row (UTC).",
+        "When skyledger parsed this row (UTC).",
         nullable=False,
     )
 
@@ -196,7 +196,7 @@ def _airline_columns() -> tuple[Column, ...]:
         Column(
             "airline_name",
             pl.String(),
-            "Airline name from the aerolatam reference table, else as published by the source.",
+            "Airline name from the skyledger reference table, else as published by the source.",
         ),
     )
 
@@ -627,8 +627,8 @@ def render_markdown() -> str:
     out = [
         "# Canonical schema",
         "",
-        "<!-- Generated from src/aerolatam/schema.py by "
-        "`uv run python -m aerolatam.schema > docs/schema.md`. Do not edit by hand. -->",
+        "<!-- Generated from src/skyledger/schema.py by "
+        "`uv run python -m skyledger.schema > docs/schema.md`. Do not edit by hand. -->",
         "",
         (__doc__ or "").split("Conventions\n-----------\n", 1)[-1].strip(),
         "",

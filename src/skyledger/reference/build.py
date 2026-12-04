@@ -1,5 +1,5 @@
 """Build the reference tables from OurAirports, ANAC Argentina's aerodrome catalog and
-the curated CSV files shipped in ``aerolatam/reference/data``."""
+the curated CSV files shipped in ``skyledger/reference/data``."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import polars as pl
 
-from aerolatam.reference import Reference, fold_expr
-from aerolatam.schema import (
+from skyledger.reference import Reference, fold_expr
+from skyledger.schema import (
     AIRLINE_IATA,
     AIRLINE_ICAO,
     AIRPORT_IATA,
@@ -42,7 +42,7 @@ OURAIRPORTS_COLUMNS = (
 
 
 def _data_file(name: str) -> bytes:
-    return files("aerolatam.reference").joinpath("data", name).read_bytes()
+    return files("skyledger.reference").joinpath("data", name).read_bytes()
 
 
 def _code(expr: pl.Expr, pattern: str) -> pl.Expr:

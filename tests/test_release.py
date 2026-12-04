@@ -10,14 +10,14 @@ from typing import Any
 import httpx
 import pytest
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.query import Database
-from aerolatam.release import GITHUB_API, ReleaseError, download_prebuilt, pack_release
-from aerolatam.storage import Manifest
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.query import Database
+from skyledger.release import GITHUB_API, ReleaseError, download_prebuilt, pack_release
+from skyledger.storage import Manifest
 from tests.conftest import FakeWeb
 
-REPO = "aerolatam/aerolatam"
+REPO = "elianlehoux/skyledger"
 RELEASES = f"{GITHUB_API}/repos/{REPO}/releases?per_page=100"
 DOWNLOAD = f"https://github.com/{REPO}/releases/download"
 
@@ -161,7 +161,7 @@ def test_pack_command_detects_changes_and_writes_notes(
 ) -> None:
     import json
 
-    from aerolatam import cli
+    from skyledger import cli
 
     def pack(settings: Settings, out: Path, *extra: str) -> dict[str, Any]:
         assert cli.main(["--data-dir", str(settings.data_dir), "pack", str(out), *extra]) == 0
@@ -187,7 +187,7 @@ def test_pack_command_detects_changes_and_writes_notes(
 
 
 def test_release_notes_list_updates_failures_and_warnings(built: Settings) -> None:
-    from aerolatam.release import release_notes
+    from skyledger.release import release_notes
 
     notes = release_notes(
         built,

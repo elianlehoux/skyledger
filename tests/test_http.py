@@ -6,8 +6,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from aerolatam.config import Settings
-from aerolatam.http import DownloadError, HttpClient, sha256_file
+from skyledger.config import Settings
+from skyledger.http import DownloadError, HttpClient, sha256_file
 
 URL = "https://example.org/data.csv"
 

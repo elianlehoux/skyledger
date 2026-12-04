@@ -1,6 +1,6 @@
 # Data releases
 
-The prebuilt dataset that `aerolatam update --prebuilt` installs is published as GitHub
+The prebuilt dataset that `skyledger update --prebuilt` installs is published as GitHub
 releases named `data-YYYY.MM.DD`, by the **Update data** workflow
 (`.github/workflows/update-data.yml`, logic in `.github/scripts/update-data.sh`).
 
@@ -10,10 +10,10 @@ Every day at 06:17 UTC, or by hand from the Actions tab (**Run workflow**):
 
 1. Installs the newest `data-*` release, so only new or changed source files are fetched.
    The first run finds none and builds everything from the sources.
-2. Runs `aerolatam update`. A source that fails keeps its last good data; the other sources
+2. Runs `skyledger update`. A source that fails keeps its last good data; the other sources
    still update.
-3. Runs `aerolatam check` on the whole folder. If it reports an error, nothing is published.
-4. Runs `aerolatam pack`, which compares the table files with the release it started from.
+3. Runs `skyledger check` on the whole folder. If it reports an error, nothing is published.
+4. Runs `skyledger pack`, which compares the table files with the release it started from.
    Only when a file changed does it create a release with:
    - one `<table>.tar` per table and `reference.tar` (Parquet files);
    - `SHA256SUMS` and `manifest.json`;
@@ -27,17 +27,17 @@ Every day at 06:17 UTC, or by hand from the Actions tab (**Run workflow**):
 
 | Where | Name | Meaning |
 |---|---|---|
-| repository variable | `AEROLATAM_MIN_YEAR` | ignore source files before this year (unset: all years) |
+| repository variable | `SKYLEDGER_MIN_YEAR` | ignore source files before this year (unset: all years) |
 | Run workflow input | `min_year` | the same, for one manual run |
 
 The workflow needs only the default `GITHUB_TOKEN` (write access to contents and issues).
 
 ## Running it locally
 
-The script runs anywhere with `aerolatam`, `jq` and an authenticated `gh` on the `PATH`:
+The script runs anywhere with `skyledger`, `jq` and an authenticated `gh` on the `PATH`:
 
 ```bash
-AEROLATAM_DATA_DIR=/tmp/aerolatam MIN_YEAR=2026 uv run bash .github/scripts/update-data.sh
+SKYLEDGER_DATA_DIR=/tmp/skyledger MIN_YEAR=2026 uv run bash .github/scripts/update-data.sh
 ```
 
 Set `SKIP_PREBUILT=1` to start from the local folder instead of the newest release. Be

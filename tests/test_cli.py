@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from aerolatam import cli, pipeline
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.release import pack_release
-from aerolatam.sources.ar_anac import CKAN_API, PACKAGE_ID
+from skyledger import cli, pipeline
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.release import pack_release
+from skyledger.sources.ar_anac import CKAN_API, PACKAGE_ID
 from tests.conftest import FakeWeb
 from tests.test_release import publish, serve
 

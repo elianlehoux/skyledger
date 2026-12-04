@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-from aerolatam.config import Settings
+from skyledger.config import Settings
 
 RETRY_STATUS = frozenset({408, 425, 429, 500, 502, 503, 504})
 

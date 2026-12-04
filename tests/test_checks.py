@@ -10,11 +10,11 @@ import duckdb
 import polars as pl
 import pytest
 
-from aerolatam import cli
-from aerolatam.checks import CheckReport, _check_route_figures, check_data
-from aerolatam.config import Settings
-from aerolatam.http import sha256_file
-from aerolatam.storage import Manifest
+from skyledger import cli
+from skyledger.checks import CheckReport, _check_route_figures, check_data
+from skyledger.config import Settings
+from skyledger.http import sha256_file
+from skyledger.storage import Manifest
 from tests.conftest import NOW
 
 TODAY = NOW.date()

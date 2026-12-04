@@ -1,4 +1,4 @@
-"""Command line: ``aerolatam update``, ``sources``, ``query``, ``check`` and ``mcp``."""
+"""Command line: ``skyledger update``, ``sources``, ``query``, ``check`` and ``mcp``."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from typing import Any
 
 import polars as pl
 
-from aerolatam.checks import check_data
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.pipeline import Pipeline, UpdateReport, coverage
-from aerolatam.query import Database, QueryError
-from aerolatam.release import (
+from skyledger.checks import check_data
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.pipeline import Pipeline, UpdateReport, coverage
+from skyledger.query import Database, QueryError
+from skyledger.release import (
     SUMS,
     ReleaseError,
     download_prebuilt,
@@ -26,7 +26,7 @@ from aerolatam.release import (
     release_notes,
     same_files,
 )
-from aerolatam.sources import REGISTRY
+from skyledger.sources import REGISTRY
 
 
 def _settings(args: argparse.Namespace) -> Settings:
@@ -167,7 +167,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:
-    from aerolatam.mcp_server import build_server  # imports the MCP SDK only when needed
+    from skyledger.mcp_server import build_server  # imports the MCP SDK only when needed
 
     server = build_server(_settings(args), sql_timeout=args.timeout, sql_max_rows=args.max_rows)
     server.run("stdio")
@@ -175,8 +175,8 @@ def cmd_mcp(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="aerolatam", description=__doc__)
-    parser.add_argument("--data-dir", type=Path, help="data folder (env AEROLATAM_DATA_DIR)")
+    parser = argparse.ArgumentParser(prog="skyledger", description=__doc__)
+    parser.add_argument("--data-dir", type=Path, help="data folder (env SKYLEDGER_DATA_DIR)")
     parser.add_argument("-v", "--verbose", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -185,7 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--countries", nargs="+", metavar="CC", help=f"subset of {sorted(REGISTRY)}"
     )
     update.add_argument("--min-year", type=int, help="ignore resources before this year")
-    update.add_argument("--cache-dir", type=Path, help="raw file cache (env AEROLATAM_CACHE_DIR)")
+    update.add_argument("--cache-dir", type=Path, help="raw file cache (env SKYLEDGER_CACHE_DIR)")
     update.add_argument("--force", action="store_true", help="reprocess everything")
     update.add_argument("--report", type=Path, help="write a JSON report to this file")
     update.add_argument(

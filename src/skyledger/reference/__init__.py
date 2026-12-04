@@ -13,7 +13,7 @@ from pathlib import Path
 
 import polars as pl
 
-from aerolatam.schema import (
+from skyledger.schema import (
     AIRLINE_ICAO,
     AIRLINES,
     AIRPORT_ICAO,
@@ -50,7 +50,7 @@ class AirlineCodes(StrEnum):
 
 
 def fold_expr(expr: pl.Expr) -> pl.Expr:
-    """Vectorized counterpart of :func:`aerolatam.sources.base.fold` for alias lookups."""
+    """Vectorized counterpart of :func:`skyledger.sources.base.fold` for alias lookups."""
     return (
         expr.str.normalize("NFKD")
         .str.replace_all(r"\p{Mn}", "")

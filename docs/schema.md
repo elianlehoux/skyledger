@@ -1,6 +1,6 @@
 # Canonical schema
 
-<!-- Generated from src/aerolatam/schema.py by `uv run python -m aerolatam.schema > docs/schema.md`. Do not edit by hand. -->
+<!-- Generated from src/skyledger/schema.py by `uv run python -m skyledger.schema > docs/schema.md`. Do not edit by hand. -->
 
 * Airport codes: ``*_icao`` is the 4-letter ICAO location indicator, ``*_iata`` the
   3-letter IATA code. Airline codes: ``airline_icao`` is the 3-letter ICAO designator,
@@ -28,7 +28,7 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `airline_source` | String | no |  |  | Airline identifier exactly as published by the source (code or name). '0' or empty in some sources for general aviation. |
 | `airline_icao` | String | yes |  | `^[A-Z]{3}$` | Airline ICAO designator. |
 | `airline_iata` | String | yes |  | `^[A-Z0-9]{2}$` | Airline IATA designator. |
-| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table, else as published by the source. |
+| `airline_name` | String | yes |  |  | Airline name from the skyledger reference table, else as published by the source. |
 | `origin_source` | String | no |  |  | Origin airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
 | `origin_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Origin airport ICAO code. |
 | `origin_iata` | String | yes |  | `^[A-Z0-9]{3}$` | Origin airport IATA code. |
@@ -47,7 +47,7 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `distance_km` | Float64 | yes | km | ≥ 0 | Great-circle distance between origin and destination, from the airports reference table. |
 | `distance_flown_km` | Float64 | yes | km | ≥ 0 | Total distance flown on the route in the month, as reported by the source. |
 | `is_provisional` | Boolean | no |  |  | True when the source flags the figures as provisional and subject to revision. |
-| `ingested_at` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | When aerolatam parsed this row (UTC). |
+| `ingested_at` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | When skyledger parsed this row (UTC). |
 
 ## `flights`
 
@@ -66,7 +66,7 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `airline_source` | String | no |  |  | Airline identifier exactly as published by the source (code or name). '0' or empty in some sources for general aviation. |
 | `airline_icao` | String | yes |  | `^[A-Z]{3}$` | Airline ICAO designator. |
 | `airline_iata` | String | yes |  | `^[A-Z0-9]{2}$` | Airline IATA designator. |
-| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table, else as published by the source. |
+| `airline_name` | String | yes |  |  | Airline name from the skyledger reference table, else as published by the source. |
 | `flight_number` | String | no |  |  | Flight number without airline prefix, as published (leading zeros kept). |
 | `origin_source` | String | no |  |  | Origin airport code exactly as published by the source (may be a national code, e.g. ANAC Argentina 'AER' for Aeroparque). |
 | `origin_icao` | String | yes |  | `^[A-Z][A-Z0-9]{3}$` | Origin airport ICAO code. |
@@ -83,7 +83,7 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `line_type_raw` | String | yes |  |  | Source line-type code (VRA 'Código Tipo Linha'). |
 | `authorization_code_raw` | String | yes |  |  | Source authorization code (VRA 'Código Autorização (DI)'). |
 | `justification_code_raw` | String | yes |  |  | Source delay/cancellation reason code (VRA 'Código Justificativa'). |
-| `ingested_at` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | When aerolatam parsed this row (UTC). |
+| `ingested_at` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | When skyledger parsed this row (UTC). |
 
 ## `movements`
 
@@ -113,13 +113,13 @@ Parquet partitions: `source_country` / `year` / `month`.
 | `airline_source` | String | no |  |  | Airline identifier exactly as published by the source (code or name). '0' or empty in some sources for general aviation. |
 | `airline_icao` | String | yes |  | `^[A-Z]{3}$` | Airline ICAO designator. |
 | `airline_iata` | String | yes |  | `^[A-Z0-9]{2}$` | Airline IATA designator. |
-| `airline_name` | String | yes |  |  | Airline name from the aerolatam reference table, else as published by the source. |
+| `airline_name` | String | yes |  |  | Airline name from the skyledger reference table, else as published by the source. |
 | `aircraft_type` | String | yes |  |  | Aircraft type as published (e.g. 'AIB-A320-232'). |
 | `registration` | String | yes |  |  | Aircraft registration, when published. |
 | `passengers` | Int64 | yes | passengers | ≥ 0 | Passengers on board for this movement. Per-airport figure: a domestic flight counts at both ends. |
 | `boarding_passes` | Float64 | yes | passengers | ≥ 0 | Source 'PAX' figure: boarding passes, i.e. passengers / 2 for domestic movements so that country totals are not double counted. |
 | `is_provisional` | Boolean | no |  |  | True when the source flags the figures as provisional and subject to revision. |
-| `ingested_at` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | When aerolatam parsed this row (UTC). |
+| `ingested_at` | Datetime(time_unit='us', time_zone='UTC') | no |  |  | When skyledger parsed this row (UTC). |
 
 ## `airports`
 

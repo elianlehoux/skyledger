@@ -12,17 +12,17 @@ from pathlib import Path
 import httpx
 import pytest
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.reference import Reference
-from aerolatam.reference.build import (
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.reference import Reference
+from skyledger.reference.build import (
     AR_AERODROMES_CSV_URL,
     AR_AERODROMES_URL,
     OURAIRPORTS_URL,
     build_reference,
 )
-from aerolatam.sources.ar_anac import CKAN_API, PACKAGE_ID
-from aerolatam.sources.br_anac import STATS_PAGE, VRA_ROOT
+from skyledger.sources.ar_anac import CKAN_API, PACKAGE_ID
+from skyledger.sources.br_anac import STATS_PAGE, VRA_ROOT
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -124,7 +124,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> Settings:
     settings = Settings(data_dir=tmp_path_factory.mktemp("built"), http_retries=1)
     web = FakeWeb(default_pages())
     with HttpClient(settings, transport=httpx.MockTransport(web.handler)) as http:
-        from aerolatam.pipeline import Pipeline
+        from skyledger.pipeline import Pipeline
 
         report = Pipeline(settings, http=http, now=NOW).update()
     assert report.ok, [s.errors for s in report.sources]

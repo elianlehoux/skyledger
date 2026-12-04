@@ -13,12 +13,12 @@ from collections.abc import Callable
 
 import pytest
 
-from aerolatam.config import Settings
-from aerolatam.http import HttpClient
-from aerolatam.pipeline import Pipeline, UpdateReport
-from aerolatam.sources.ar_anac import CKAN_API, PACKAGE_ID
-from aerolatam.sources.br_anac import STATS_PAGE, VRA_ROOT
-from aerolatam.storage import Manifest
+from skyledger.config import Settings
+from skyledger.http import HttpClient
+from skyledger.pipeline import Pipeline, UpdateReport
+from skyledger.sources.ar_anac import CKAN_API, PACKAGE_ID
+from skyledger.sources.br_anac import STATS_PAGE, VRA_ROOT
+from skyledger.storage import Manifest
 from tests.conftest import GOVBR, NOW, FakeWeb
 
 PACKAGE = f"{CKAN_API}?id={PACKAGE_ID}"

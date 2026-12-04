@@ -7,9 +7,9 @@ import polars as pl
 import pytest
 from pydantic import ValidationError
 
-from aerolatam.schema import AIRLINES
-from aerolatam.sources.base import Resource, safe_filename
-from aerolatam.storage import Manifest, ResourceState, Storage, resource_slug
+from skyledger.schema import AIRLINES
+from skyledger.sources.base import Resource, safe_filename
+from skyledger.storage import Manifest, ResourceState, Storage, resource_slug
 
 
 def test_manifest_round_trip(tmp_path: Path) -> None:

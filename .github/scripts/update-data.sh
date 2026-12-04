@@ -6,7 +6,7 @@
 # 3. Check the whole folder, then publish a data-YYYY.MM.DD release if any file changed.
 # 4. If a source or the check failed, open (or comment on) an issue and exit non-zero.
 #
-# Environment: AEROLATAM_DATA_DIR, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL and
+# Environment: SKYLEDGER_DATA_DIR, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL and
 # GITHUB_RUN_ID (set by Actions); MIN_YEAR (optional, digits only); SKIP_PREBUILT=1 to
 # start from the local folder (for local testing); WORK (scratch folder, default ./build).
 set -euo pipefail
@@ -30,7 +30,7 @@ fi
 
 if [[ "${SKIP_PREBUILT:-}" != 1 ]]; then
   log "Install the previous release"
-  if ! aerolatam update --prebuilt; then
+  if ! skyledger update --prebuilt; then
     echo "::notice::No previous data release could be installed; building from the sources."
   fi
   endlog
@@ -38,18 +38,18 @@ fi
 
 log "Update from the official sources"
 update_ok=true
-aerolatam update ${min_year_args[@]+"${min_year_args[@]}"} --report "$WORK/update.json" || update_ok=false
+skyledger update ${min_year_args[@]+"${min_year_args[@]}"} --report "$WORK/update.json" || update_ok=false
 endlog
 
 log "Check the data folder"
 check_ok=true
-aerolatam check --json "$WORK/check.json" || check_ok=false
+skyledger check --json "$WORK/check.json" || check_ok=false
 endlog
 
 published=""
 if [[ "$check_ok" == true ]]; then
   log "Pack and publish"
-  aerolatam pack "$WORK/release" --update-report "$WORK/update.json" \
+  skyledger pack "$WORK/release" --update-report "$WORK/update.json" \
     --check-report "$WORK/check.json" > "$WORK/pack.json"
   cat "$WORK/pack.json"
   if [[ "$(jq -r .changed "$WORK/pack.json")" == true ]]; then
@@ -97,7 +97,7 @@ run_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions
   fi
   if [[ -f "$WORK/check.json" ]] && [[ "$(jq '.errors | length' "$WORK/check.json")" != 0 ]]; then
     echo
-    echo "\`aerolatam check\` errors:"
+    echo "\`skyledger check\` errors:"
     echo
     echo '```'
     jq -r '.errors[]' "$WORK/check.json"

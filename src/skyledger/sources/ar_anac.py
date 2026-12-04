@@ -20,9 +20,9 @@ from urllib.parse import unquote, urlparse
 
 import polars as pl
 
-from aerolatam.reference import AirlineCodes, AirportCodes, Reference
-from aerolatam.schema import MOVEMENTS, ROUTE_MONTHLY, UTC_DATETIME, Market, MovementType, Service
-from aerolatam.sources.base import (
+from skyledger.reference import AirlineCodes, AirportCodes, Reference
+from skyledger.schema import MOVEMENTS, ROUTE_MONTHLY, UTC_DATETIME, Market, MovementType, Service
+from skyledger.sources.base import (
     DatasetInfo,
     Normalized,
     Resource,

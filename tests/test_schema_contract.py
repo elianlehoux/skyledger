@@ -7,8 +7,8 @@ from typing import Any
 import polars as pl
 import pytest
 
-from aerolatam import schema
-from aerolatam.schema import (
+from skyledger import schema
+from skyledger.schema import (
     ROUTE_MONTHLY,
     TABLES,
     Column,
@@ -188,5 +188,5 @@ def test_measures_document_their_unit() -> None:
 def test_docs_schema_md_is_in_sync() -> None:
     docs = Path(__file__).resolve().parents[1] / "docs" / "schema.md"
     assert docs.read_text(encoding="utf-8") == render_markdown(), (
-        "docs/schema.md is stale: run `uv run python -m aerolatam.schema > docs/schema.md`"
+        "docs/schema.md is stale: run `uv run python -m skyledger.schema > docs/schema.md`"
     )

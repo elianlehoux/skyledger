@@ -32,9 +32,9 @@ jobs:
       - name: Update, check and publish
         env:
           GH_TOKEN: ${{ github.token }}
-          AEROLATAM_DATA_DIR: ${{ runner.temp }}/aerolatam
-          AEROLATAM_RELEASE_REPO: ${{ github.repository }}
-          MIN_YEAR: ${{ inputs.min_year || vars.AEROLATAM_MIN_YEAR }}
+          SKYLEDGER_DATA_DIR: ${{ runner.temp }}/skyledger
+          SKYLEDGER_RELEASE_REPO: ${{ github.repository }}
+          MIN_YEAR: ${{ inputs.min_year || vars.SKYLEDGER_MIN_YEAR }}
           WORK: ${{ runner.temp }}/build
         run: uv run --no-sync bash .github/scripts/update-data.sh
       - name: Keep the reports

@@ -1,5 +1,5 @@
 """Query layer: DuckDB views over the local Parquet tables, plus the ready-made queries
-behind the public API (:func:`aerolatam.routes`, :func:`aerolatam.airport_traffic`, …).
+behind the public API (:func:`skyledger.routes`, :func:`skyledger.airport_traffic`, …).
 
 Filters are forgiving about how things are named:
 
@@ -26,11 +26,11 @@ from typing import Any, Literal
 import duckdb
 import polars as pl
 
-from aerolatam.config import Settings
-from aerolatam.reference import Reference, fold_expr
-from aerolatam.schema import AIRPORT_IATA, AIRPORT_ICAO, TABLES, Market, Service
-from aerolatam.sources import REGISTRY
-from aerolatam.sources.base import fold
+from skyledger.config import Settings
+from skyledger.reference import Reference, fold_expr
+from skyledger.schema import AIRPORT_IATA, AIRPORT_ICAO, TABLES, Market, Service
+from skyledger.sources import REGISTRY
+from skyledger.sources.base import fold
 
 DATA_TABLES = ("route_monthly", "flights", "movements")
 AIRLINE_COLUMNS = ("source_country", "airline_source", "airline_icao", "airline_iata")
@@ -362,7 +362,7 @@ class Database:
             raise ValueError(
                 f"no data before {_period_label(since_key)} to compare with "
                 f"(loaded data starts: {loaded or 'nothing loaded'}); "
-                "run aerolatam.update() with an earlier min_year"
+                "run skyledger.update() with an earlier min_year"
             )
         where.add("list_contains(?, source_country)", usable)
         airline_key = (

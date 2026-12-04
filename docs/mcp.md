@@ -1,38 +1,38 @@
 # MCP server
 
-`aerolatam mcp` serves the local tables to AI assistants over the
+`skyledger mcp` serves the local tables to AI assistants over the
 [Model Context Protocol](https://modelcontextprotocol.io) (stdio transport). The assistant
 can then answer questions such as "how many passengers flew Aeroparque–Córdoba in 2026?"
 from the official data, citing its sources.
 
 ## 1. Get the data
 
-The server reads the folder that `aerolatam update` fills (default
-`~/.local/share/aerolatam`, or `AEROLATAM_DATA_DIR`). Download it once before connecting:
+The server reads the folder that `skyledger update` fills (default
+`~/.local/share/skyledger`, or `SKYLEDGER_DATA_DIR`). Download it once before connecting:
 
 ```bash
-aerolatam update --min-year 2024        # build from the official sources
-aerolatam update --prebuilt             # or install the prebuilt dataset from GitHub
+skyledger update --min-year 2024        # build from the official sources
+skyledger update --prebuilt             # or install the prebuilt dataset from GitHub
 ```
 
 A running server sees later updates without a restart.
 
 ## 2. Connect it
 
-The commands below run aerolatam with [uv](https://docs.astral.sh/uv/). `uvx aerolatam`
+The commands below run skyledger with [uv](https://docs.astral.sh/uv/). `uvx skyledger`
 works once the package is on PyPI; until then, run it from a clone with
-`uv --directory /path/to/aerolatam run aerolatam mcp`.
+`uv --directory /path/to/skyledger run skyledger mcp`.
 
 ### Claude Code
 
 ```bash
-claude mcp add aerolatam -- uvx aerolatam mcp
+claude mcp add skyledger -- uvx skyledger mcp
 ```
 
 With a data folder other than the default, and for every project (`--scope user`):
 
 ```bash
-claude mcp add aerolatam --scope user -e AEROLATAM_DATA_DIR=/data/aerolatam -- uvx aerolatam mcp
+claude mcp add skyledger --scope user -e SKYLEDGER_DATA_DIR=/data/skyledger -- uvx skyledger mcp
 ```
 
 Check it with `claude mcp list`, or `/mcp` inside a session.
@@ -45,10 +45,10 @@ Open **Settings → Developer → Edit Config**. This opens `claude_desktop_conf
 ```json
 {
   "mcpServers": {
-    "aerolatam": {
+    "skyledger": {
       "command": "/absolute/path/to/uvx",
-      "args": ["aerolatam", "mcp"],
-      "env": { "AEROLATAM_DATA_DIR": "/Users/you/.local/share/aerolatam" }
+      "args": ["skyledger", "mcp"],
+      "env": { "SKYLEDGER_DATA_DIR": "/Users/you/.local/share/skyledger" }
     }
   }
 }
@@ -64,7 +64,7 @@ tools icon in the chat box.
 |---|---|---|
 | `--timeout` | 10 | seconds before `run_sql` cancels a query |
 | `--max-rows` | 1000 | most rows `run_sql` returns |
-| `--data-dir` / `AEROLATAM_DATA_DIR` | `~/.local/share/aerolatam` | data folder (`--data-dir` goes before `mcp`) |
+| `--data-dir` / `SKYLEDGER_DATA_DIR` | `~/.local/share/skyledger` | data folder (`--data-dir` goes before `mcp`) |
 
 ## 3. Tools
 

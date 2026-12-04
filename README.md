@@ -1,8 +1,9 @@
-# aerolatam
+# skyledger
 
-Open SDK, dataset and MCP server for Latin American civil aviation, built from the official
-open data of each country's aviation authority. It starts with **Brazil** and **Argentina**
-(ANAC in both). *[En español más abajo](#en-español).*
+Open SDK, dataset and MCP server for civil aviation statistics, built from the official open
+data of each country's aviation authority. It starts in Latin America, with **Brazil** and
+**Argentina** (ANAC in both), and is designed to take any country that publishes its data.
+*[En español más abajo](#en-español).*
 
 - **One schema** for every country: monthly routes, individual flights and airport
   movements, with airports and airlines resolved to ICAO/IATA codes ([docs/schema.md](docs/schema.md)).
@@ -18,20 +19,20 @@ open data of each country's aviation authority. It starts with **Brazil** and **
 ## Quickstart
 
 ```python
-import aerolatam as al
+import skyledger as sky
 
-al.update(mode="prebuilt")  # newest prebuilt release; al.update() builds from the official sources
-al.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
-al.airport_traffic("GRU", start="2026-08", end="2026-10")
+sky.update(mode="prebuilt")  # newest prebuilt release; sky.update() builds from the official sources
+sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
+sky.airport_traffic("GRU", start="2026-08", end="2026-10")
 ```
 
-Install with `uv add aerolatam` or `pip install aerolatam` once it is on PyPI. Until then,
-from a clone: `uv sync`, then `uv run python` or `uv run aerolatam`. Python 3.12 or later.
+Install with `uv add skyledger` or `pip install skyledger` once it is on PyPI. Until then,
+from a clone: `uv sync`, then `uv run python` or `uv run skyledger`. Python 3.12 or later.
 
-The data goes to `~/.local/share/aerolatam` (change it with `AEROLATAM_DATA_DIR` or
-`al.configure(data_dir=...)`). Building from the sources downloads every year; to start
-smaller, `al.configure(min_year=2025)` before `al.update()`, or on the command line
-`aerolatam update --min-year 2025`.
+The data goes to `~/.local/share/skyledger` (change it with `SKYLEDGER_DATA_DIR` or
+`sky.configure(data_dir=...)`). Building from the sources downloads every year; to start
+smaller, `sky.configure(min_year=2025)` before `sky.update()`, or on the command line
+`skyledger update --min-year 2025`.
 
 ## Sources
 
@@ -54,7 +55,7 @@ documented in [docs/sources.md](docs/sources.md); licenses and attribution in
 Top domestic airlines in Argentina in 2026, with SQL (DuckDB dialect):
 
 ```python
-al.query("""
+sky.query("""
     SELECT airline_name, sum(passengers) AS passengers
     FROM route_monthly
     WHERE source_country = 'AR' AND year = 2026 AND market = 'domestic'
@@ -76,7 +77,7 @@ Monthly traffic on a route. Airlines can be given by name, ICAO or IATA code; ai
 ICAO or IATA:
 
 ```python
-al.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR",
+sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR",
           service="scheduled", start="2026-01", end="2026-03")
 ```
 
@@ -93,17 +94,17 @@ al.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR",
 Routes first flown from June 2026 on, and an airport's monthly traffic:
 
 ```python
-al.new_routes(since="2026-06", country="BR")   # e.g. JetSMART Chile, Santiago–Guarulhos
-al.airport_traffic("SAEZ", by="airline")      # by month, market, airline or route
+sky.new_routes(since="2026-06", country="BR")   # e.g. JetSMART Chile, Santiago–Guarulhos
+sky.airport_traffic("SAEZ", by="airline")      # by month, market, airline or route
 ```
 
 The same from the command line:
 
 ```bash
-aerolatam update --min-year 2025       # or: aerolatam update --prebuilt
-aerolatam sources                      # datasets, licenses and months loaded
-aerolatam query "SELECT count(*) FROM flights WHERE status = 'cancelled'" --format csv
-aerolatam check                        # validate the whole data folder
+skyledger update --min-year 2025       # or: skyledger update --prebuilt
+skyledger sources                      # datasets, licenses and months loaded
+skyledger query "SELECT count(*) FROM flights WHERE status = 'cancelled'" --format csv
+skyledger check                        # validate the whole data folder
 ```
 
 Results are Polars DataFrames (`.to_pandas()` works if pandas and pyarrow are installed). The tables are
@@ -111,17 +112,17 @@ Results are Polars DataFrames (`.to_pandas()` works if pandas and pyarrow are in
 
 ## Use it from Claude and other AI assistants
 
-`aerolatam mcp` serves the tables over the [Model Context Protocol](https://modelcontextprotocol.io)
+`skyledger mcp` serves the tables over the [Model Context Protocol](https://modelcontextprotocol.io)
 with six read-only tools: `list_sources`, `route_traffic`, `airline_summary`,
 `airport_traffic`, `new_routes` and `run_sql` (one `SELECT`, with a row cap and a time
 limit). In Claude Code:
 
 ```bash
-claude mcp add aerolatam -- uvx aerolatam mcp
+claude mcp add skyledger -- uvx skyledger mcp
 ```
 
-`uvx` needs the package on PyPI; from a clone use `uv --directory /path/to/aerolatam run
-aerolatam mcp` instead. Claude Desktop setup and every option: [docs/mcp.md](docs/mcp.md).
+`uvx` needs the package on PyPI; from a clone use `uv --directory /path/to/skyledger run
+skyledger mcp` instead. Claude Desktop setup and every option: [docs/mcp.md](docs/mcp.md).
 
 ## Contributing
 
@@ -139,6 +140,7 @@ uv run ruff check src tests && uv run mypy src tests
 - **Colombia** — Aerocivil
 - **Chile** — Junta de Aeronáutica Civil (JAC)
 - **Mexico** — Agencia Federal de Aviación Civil (AFAC)
+- Then other regions: the schema and the connector contract are not tied to Latin America.
 - Later: ADS-B data, to add flight tracks and fill gaps between official reports.
 
 The Argentine Tourism ministry's *Conectividad Aérea* dataset would add seats to Argentina,
@@ -147,16 +149,16 @@ but its server blocks automated downloads today ([docs/sources.md](docs/sources.
 ## License
 
 Code: [Apache License 2.0](LICENSE). Data: the licenses of the sources, see
-[DATA_LICENSE.md](DATA_LICENSE.md). aerolatam is an independent project, not affiliated
+[DATA_LICENSE.md](DATA_LICENSE.md). skyledger is an independent project, not affiliated
 with any aviation authority.
 
 ---
 
 ## En español
 
-**aerolatam** es un SDK abierto, un dataset y un servidor MCP con los datos abiertos
-oficiales de aviación civil de América Latina. Empieza con **Brasil** y **Argentina**
-(ANAC en ambos).
+**skyledger** es un SDK abierto, un dataset y un servidor MCP con los datos abiertos
+oficiales de aviación civil de cada país. Empieza por América Latina, con **Brasil** y
+**Argentina** (ANAC en ambos), y está pensado para sumar cualquier país que publique sus datos.
 
 - **Un mismo esquema** para todos los países: rutas mensuales, vuelos y movimientos, con
   aeropuertos y aerolíneas en códigos OACI/IATA.
@@ -172,15 +174,15 @@ oficiales de aviación civil de América Latina. Empieza con **Brasil** y **Arge
 ### Inicio rápido
 
 ```python
-import aerolatam as al
+import skyledger as sky
 
-al.update(mode="prebuilt")  # último release armado; al.update() lo construye desde las fuentes
-al.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
-al.airport_traffic("GRU", start="2026-08", end="2026-10")
+sky.update(mode="prebuilt")  # último release armado; sky.update() lo construye desde las fuentes
+sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
+sky.airport_traffic("GRU", start="2026-08", end="2026-10")
 ```
 
-Los datos se guardan en `~/.local/share/aerolatam` (se cambia con `AEROLATAM_DATA_DIR`).
-Para empezar con menos años: `aerolatam update --min-year 2025`.
+Los datos se guardan en `~/.local/share/skyledger` (se cambia con `SKYLEDGER_DATA_DIR`).
+Para empezar con menos años: `skyledger update --min-year 2025`.
 
 ### Fuentes y licencias
 
@@ -193,7 +195,7 @@ en [DATA_LICENSE.md](DATA_LICENSE.md).
 ### Con Claude
 
 ```bash
-claude mcp add aerolatam -- uvx aerolatam mcp
+claude mcp add skyledger -- uvx skyledger mcp
 ```
 
 Configuración para Claude Desktop en [docs/mcp.md](docs/mcp.md).
@@ -201,6 +203,7 @@ Configuración para Claude Desktop en [docs/mcp.md](docs/mcp.md).
 ### Contribuir y hoja de ruta
 
 Para sumar un país, seguí [CONTRIBUTING.md](CONTRIBUTING.md). Próximos: **Colombia**
-(Aerocivil), **Chile** (JAC), **México** (AFAC) y, más adelante, datos ADS-B.
+(Aerocivil), **Chile** (JAC), **México** (AFAC), después otras regiones y, más adelante,
+datos ADS-B.
 
 El código tiene licencia Apache 2.0; los datos conservan la licencia de cada fuente.

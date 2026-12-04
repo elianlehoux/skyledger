@@ -6,8 +6,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from aerolatam.reference import AirlineCodes, AirportCodes, Reference
-from aerolatam.reference.build import ar_aerodromes_frame, build_reference
+from skyledger.reference import AirlineCodes, AirportCodes, Reference
+from skyledger.reference.build import ar_aerodromes_frame, build_reference
 from tests.conftest import FIXTURES
 
 
@@ -60,12 +60,12 @@ def test_great_circle_distance(reference: Reference) -> None:
 def test_alias_to_unknown_airline_is_rejected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import aerolatam.reference.build as build
+    import skyledger.reference.build as build
 
     data = tmp_path / "data"
     data.mkdir()
     (data / "airlines.csv").write_text(
-        (files("aerolatam.reference") / "data" / "airlines.csv").read_text(encoding="utf-8"),
+        (files("skyledger.reference") / "data" / "airlines.csv").read_text(encoding="utf-8"),
         encoding="utf-8",
     )
     (data / "airline_aliases.csv").write_text(

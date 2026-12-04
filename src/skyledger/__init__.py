@@ -1,9 +1,9 @@
-"""aerolatam: unified Latin American civil aviation open data."""
+"""skyledger: official civil aviation open data, unified (starting with Latin America)."""
 
 __version__ = "0.1.0.dev0"
 
-# ``__version__`` must be defined before these imports: aerolatam.config reads it.
-from aerolatam.api import (
+# ``__version__`` must be defined before these imports: skyledger.config reads it.
+from skyledger.api import (
     airport_traffic,
     configure,
     connect,
@@ -12,7 +12,7 @@ from aerolatam.api import (
     routes,
     update,
 )
-from aerolatam.query import Database, QueryError
+from skyledger.query import Database, QueryError
 
 __all__ = [
     "Database",

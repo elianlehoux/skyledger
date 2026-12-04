@@ -1,7 +1,7 @@
 # Data licenses
 
-The aerolatam **code** is licensed under the Apache License 2.0 (see `LICENSE`). That license
-does **not** cover the data. The tables that `aerolatam update` builds, and the files in the
+The skyledger **code** is licensed under the Apache License 2.0 (see `LICENSE`). That license
+does **not** cover the data. The tables that `skyledger update` builds, and the files in the
 `data-*` releases, are derived from official open data and keep the licenses of their
 sources.
 
@@ -18,15 +18,15 @@ counts.
 | `ref_ourairports` — airport codes and names | OurAirports | Public domain | ourairports.com |
 | `ref_ar_aerodromos` — Argentine aerodromes and heliports | ANAC Argentina / Ministerio de Transporte | "Other (Open)" | datos.gob.ar |
 
-The curated tables shipped in this repository (`src/aerolatam/reference/data/airlines.csv`
-and `airline_aliases.csv`) were written by the aerolatam contributors, partly checked
+The curated tables shipped in this repository (`src/skyledger/reference/data/airlines.csv`
+and `airline_aliases.csv`) were written by the skyledger contributors, partly checked
 against Wikidata (CC0). They are dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Attribution
 
 If you publish results or redistribute the data, credit the sources you used. Suggested
-lines (also returned by `aerolatam sources`, in the release notes and in every MCP answer):
+lines (also returned by `skyledger sources`, in the release notes and in every MCP answer):
 
 - Fonte: Agência Nacional de Aviação Civil (ANAC) — Dados Estatísticos do Transporte Aéreo,
   licença CC-BY.
@@ -36,9 +36,9 @@ lines (also returned by `aerolatam sources`, in the release notes and in every M
 - Airport codes and names: OurAirports (public domain).
 - Aeródromos y helipuertos de Argentina (ANAC), datos.transporte.gob.ar.
 
-and add that the data was processed with aerolatam.
+and add that the data was processed with skyledger.
 
-## What aerolatam changes
+## What skyledger changes
 
 CC-BY asks that changes be indicated. The published tables are not the original files:
 
