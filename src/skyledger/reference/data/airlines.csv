@@ -168,7 +168,7 @@ QXE,QXE,QX,Horizon Air,US,curated; checked against Wikidata
 RAM,RAM,AT,Royal Air Maroc,MA,curated; checked against Wikidata
 RBY,RBY,V2,Vision Airlines,US,curated; checked against Wikidata
 RJA,RJA,RJ,Royal Jordanian,JO,curated; checked against Wikidata
-ROK,ROK,N7,National Airlines,US,curated; checked against Wikidata
+ROK,ROK,,National Airlines,US,curated; checked against Wikidata; IATA N7 left out: used by another airline in Chile's JAC data
 ROU,ROU,RV,Air Canada Rouge,CA,curated; checked against Wikidata
 RPA,RPA,YX,Republic Airways,US,curated; checked against Wikidata
 RPB,RPB,P5,Wingo (AeroRepública),CO,curated; checked against Wikidata
@@ -221,7 +221,7 @@ VOS,VOS,N3,Volaris El Salvador,SV,curated; checked against Wikidata
 VRD,VRD,VX,Virgin America,US,curated; checked against Wikidata
 VRG,VRG,RG,Varig,BR,curated; checked against Wikidata
 VTE,VTE,LF,Contour Airlines,US,curated; checked against Wikidata
-VXP,VXP,XP,Avelo Airlines,US,curated; checked against Wikidata
+VXP,VXP,,Avelo Airlines,US,curated; checked against Wikidata; IATA XP left out: used by another airline in Chile's JAC data
 WJA,WJA,WS,WestJet,CA,curated; checked against Wikidata
 WOW,WOW,WW,WOW air,IS,curated; checked against Wikidata
 ar-american-jet,,,American Jet,AR,curated (no ICAO/IATA verified)
