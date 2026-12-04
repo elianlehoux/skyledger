@@ -96,9 +96,10 @@ Every answer has the same shape:
 
 - `period` is the first and last month behind the answer. For `run_sql` it is the span of
   the tables the query uses, since the server cannot tell which months the SQL keeps.
-- `null` means the source does not publish the figure (Argentina publishes no seats or
-  cargo). It is never turned into 0.
-- Flights between Brazil and Argentina appear in both countries' data. Rows carry
+- `null` means the source does not publish the figure (Argentina: seats and cargo; Chile:
+  flights and seats; Colombia: passengers other than paying ones, and cargo). It is never
+  turned into 0.
+- A flight between two covered countries appears in both countries' data. Rows carry
   `source_country`, and `airport_traffic` reads only the airport's own country by default.
 
 ## 4. Safety of `run_sql`

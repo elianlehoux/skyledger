@@ -55,16 +55,19 @@ REFERENCE_SOURCES: list[dict[str, Any]] = [
 ]  # fmt: skip
 
 INSTRUCTIONS = """\
-Official open civil-aviation statistics for Brazil (ANAC) and Argentina (ANAC), unified
-into one schema and stored locally. Start with list_sources to see which months are loaded.
+Official open civil-aviation statistics for Brazil (ANAC), Argentina (ANAC), Chile (JAC)
+and Colombia (Aerocivil), unified into one schema and stored locally. Start with
+list_sources to see which months are loaded.
 
 - Airlines can be given by name ("Aerolíneas Argentinas", "latam"), ICAO (ARG), IATA (AR)
   or the code the source publishes. Airports by ICAO (SAEZ) or IATA (EZE).
 - Periods are "YYYY" or "YYYY-MM"; a bare year means its first month as a start and its
   last month as an end.
-- A null value means the source does not publish that figure (Argentina publishes no seats
-  or cargo); 0 means it was published as zero. Never present a null as zero.
-- Flights between Brazil and Argentina appear in both countries' data; results carry
+- A null value means the source does not publish that figure; 0 means it was published as
+  zero. Never present a null as zero. Argentina publishes no seats or cargo; Chile no
+  flights, seats or service type; Colombia only paying passengers (use passengers_paid)
+  and no cargo.
+- A flight between two covered countries appears in both countries' data; results carry
   source_country so they are not added together by mistake.
 - Every answer lists its sources (with license and attribution) and the months it covers;
   cite them when presenting figures.
@@ -72,7 +75,7 @@ into one schema and stored locally. Start with list_sources to see which months 
 
 Country = Annotated[
     str | None,
-    Field(description="Source country: 'BR' or 'AR'. Omit for every loaded country."),
+    Field(description="Source country: 'BR', 'AR', 'CL' or 'CO'. Omit for every loaded country."),
 ]
 Start = Annotated[str | None, Field(description="First month, 'YYYY' or 'YYYY-MM'.")]
 End = Annotated[str | None, Field(description="Last month, 'YYYY' or 'YYYY-MM'.")]
