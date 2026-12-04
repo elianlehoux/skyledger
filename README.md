@@ -2,8 +2,8 @@
 
 # ✈️ skyledger
 
-**Official airline traffic data from Latin America, in one schema, ready for Python, SQL
-and AI assistants.**
+**Official airline traffic data from Latin America and Europe, in one schema, ready for
+Python, SQL and AI assistants.**
 
 [![CI](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml/badge.svg)](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml)
 [![Data](https://github.com/elianlehoux/skyledger/actions/workflows/update-data.yml/badge.svg)](https://github.com/elianlehoux/skyledger/releases)
@@ -11,7 +11,7 @@ and AI assistants.**
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
 [![Data: open licences](https://img.shields.io/badge/data-CC0%20·%20CC--BY%20·%20CC--BY--SA-green)](DATA_LICENSE.md)
 
-🇧🇷 Brazil · 🇦🇷 Argentina · 🇨🇱 Chile · 🇨🇴 Colombia · *more coming*
+🇧🇷 Brazil · 🇦🇷 Argentina · 🇨🇱 Chile · 🇨🇴 Colombia · 🇪🇺 35 European countries · *more coming*
 
 *[En español más abajo](#en-español)*
 
@@ -54,6 +54,7 @@ Then just ask:
 > *Which new international routes opened in Brazil since June?*
 > *Compare Sky and JetSMART in Chile in 2025.*
 > *What were the busiest airports in Colombia in September?*
+> *How many seats were flown between Madrid and Buenos Aires in 2024?*
 
 Six read-only tools (`list_sources`, `route_traffic`, `airline_summary`,
 `airport_traffic`, `new_routes`, `run_sql`). Claude Desktop setup: [docs/mcp.md](docs/mcp.md).
@@ -133,6 +134,7 @@ Tables: `route_monthly`, `flights`, `movements`, `airports`, `airlines`, `code_a
 | 🇦🇷 Argentina | `ar_anac_movements` — ANAC Aterrizajes y despegues | every landing and take-off with passengers; aggregated into monthly routes | 2019 | CC-BY-4.0 |
 | 🇨🇱 Chile | `cl_jac_traffic` — JAC Tráfico Aéreo | monthly passengers, cargo and mail per airline and flight stage | 1984 | CC0 |
 | 🇨🇴 Colombia | `co_aerocivil_traffic` — Aerocivil Tráfico por Equipo | monthly flights, seats and paying passengers per airline and airport pair | 2020 | CC BY-SA 4.0 |
+| 🇪🇺 Europe | `eu_eurostat_routes` — Eurostat air passenger routes (`avia_par_*`) | monthly passengers, flights and seats between each main airport of 35 European countries and its partner airports | 1993 | CC BY 4.0 |
 | — | OurAirports | airport codes, names and coordinates | — | Public domain |
 | 🇦🇷 Argentina | ANAC aerodromes and heliports | ANAC's local airport codes (`AER` = Aeroparque) | — | Other (Open) |
 
@@ -144,9 +146,12 @@ What each country does **not** publish stays empty:
 | Argentina | ✅ | — | ✅ | — | — |
 | Chile | — | — | ✅ ¹ | ✅ | ✅ |
 | Colombia | ✅ | ✅ | — | ✅ | — |
+| Europe ² | ✅ | ✅ | ✅ | — | — |
 
 ¹ From 2020. Before that Chile often leaves free passengers blank, so only paying
 passengers are known.
+² No airlines either, and only airports with over 150,000 passengers a year report. Monthly
+figures run to 2024 (Eurostat publishes about a year late); the UK until 2019.
 
 A flight between two covered countries appears in both countries' data; rows carry
 `source_country` so they are not added together by mistake. Quirks of each source:
@@ -157,8 +162,6 @@ A flight between two covered countries appears in both countries' data; rows car
 Researched and ranked in [docs/expansion.md](docs/expansion.md):
 
 - **Mexico** (AFAC): monthly Excel files by city pair, no airlines.
-- **European Union** (Eurostat `avia_par_*`): passengers, flights and seats per airport
-  pair for every EU country — the first region outside Latin America.
 - **United States** (BTS T-100), Peru, Ecuador, Uruguay and Central America: to research.
 - Later: ADS-B data for flight tracks and the weeks not yet published.
 
@@ -186,7 +189,8 @@ with any aviation authority.
 
 **skyledger** junta los datos abiertos oficiales de tráfico aéreo de cada país en un mismo
 esquema, listos para Python, SQL y asistentes de IA. Hoy cubre **Brasil**, **Argentina**,
-**Chile** y **Colombia**, y está pensado para sumar cualquier país que publique sus datos.
+**Chile**, **Colombia** y **35 países de Europa** (Eurostat), y está pensado para sumar
+cualquier país que publique sus datos.
 
 - **Un mismo esquema** para todos los países: rutas mensuales, vuelos y movimientos, con
   aeropuertos y aerolíneas en códigos OACI/IATA.
@@ -223,16 +227,16 @@ sky.airport_traffic("SCEL", by="airline")
 ### Fuentes y licencias
 
 ANAC Brasil (CC-BY), ANAC Argentina (CC-BY 4.0), JAC Chile (CC0), Aerocivil Colombia
-(CC BY-SA 4.0), OurAirports (dominio público) y el catálogo de aeródromos de ANAC
+(CC BY-SA 4.0), Eurostat (CC BY 4.0), OurAirports (dominio público) y el catálogo de aeródromos de ANAC
 Argentina. Cada país publica cosas distintas (ver la tabla de arriba): Argentina no
-publica asientos ni carga, Chile no publica vuelos ni asientos y Colombia publica solo
-pasajeros pagos. Detalle en [docs/sources.md](docs/sources.md) y cómo citarlas en
+publica asientos ni carga, Chile no publica vuelos ni asientos, Colombia publica solo
+pasajeros pagos y Eurostat no publica aerolíneas. Detalle en [docs/sources.md](docs/sources.md) y cómo citarlas en
 [DATA_LICENSE.md](DATA_LICENSE.md).
 
 ### Contribuir y hoja de ruta
 
 Para sumar un país, seguí [CONTRIBUTING.md](CONTRIBUTING.md). Próximos candidatos,
-investigados en [docs/expansion.md](docs/expansion.md): **México** (AFAC), la **Unión
-Europea** (Eurostat) y **Estados Unidos** (BTS).
+investigados en [docs/expansion.md](docs/expansion.md): **México** (AFAC) y **Estados
+Unidos** (BTS).
 
 El código tiene licencia Apache 2.0; los datos conservan la licencia de cada fuente.

@@ -13,6 +13,7 @@ files (or byte ranges of them) from this environment, unless marked **UNVERIFIED
 | `ar_yvera_conectividad` | AR | Conectividad Aérea (Min. Turismo, from ANAC SIAC) | month × route × airline (aggregated) | CKAN (`datos.yvera.gob.ar`) | CSV | 2017 → ~2026‑07 | Irregular (last 2026‑08‑26) | CC‑BY‑4.0 | ⛔ **blocked**: Cloudflare bot challenge (HTTP 403) |
 | `cl_jac_traffic` | CL | Tráfico Aéreo (mensual + histórico), JAC | month × airline × flight stage (IATA) × domestic/international | CKAN API (`datos.gob.cl`) | CSV `;` UTF‑8, two files | 1984‑01 → 2026‑10 | Monthly (~day 20); historical file yearly | CC0 | ✅ downloadable (verified 2026‑12‑04) |
 | `co_aerocivil_traffic` | CO | Transporte Aéreo – Tráfico por Equipo, Aerocivil | month × airline (ICAO) × airport pair (IATA) × aircraft type × flight type | Socrata API (`datos.gov.co`, id `djjf-g4q4`) | CSV `,` UTF‑8, one query per year | 2020‑01 → 2026‑09 | Quarterly | CC BY‑SA 4.0 | ✅ downloadable (verified 2026‑12‑04) |
+| `eu_eurostat_routes` | EU | Air passenger transport routes between partner airports and main airports (`avia_par_<cc>`), Eurostat | month × reporting airport × partner airport (ICAO) × departures/arrivals | Eurostat dissemination API (TOC + SDMX 2.1 bulk TSV) | TSV, gzip, one file per reporting country | 1993‑01 → 2024‑12 (UK until 2019‑12) | Yearly‑ish; ~1 year lag | CC BY 4.0 | ✅ downloadable (verified 2026‑12‑04) |
 | `ref_ourairports` | — | OurAirports `airports.csv` | airport | Direct HTTP (GitHub Pages mirror) | CSV `,` UTF‑8 | global | Nightly | Public domain | ✅ |
 | `ref_ar_aerodromos` | AR | Aeródromos y helipuertos (ANAC/MADHEL) | aerodrome | WFS GeoJSON (`ide.transporte.gob.ar`) | GeoJSON | 588 AR aerodromes | Irregular (2026‑10‑20) | "Other (Open)" | ✅ |
 | `ref_wikidata_airlines` | — | Wikidata airlines (P230 ICAO, P229 IATA) | airline | SPARQL | CSV/JSON | ~3.6k airlines with ICAO | live | CC0 | ✅ (ambiguous codes, see below) |
@@ -325,6 +326,65 @@ Researched and verified on **2026‑12‑04** by downloading 2020, 2025 and 2026
 
 **Citation**: "Fuente: Unidad Administrativa Especial de Aeronáutica Civil (Aerocivil),
 Colombia — Tráfico por Equipo, datos.gov.co, licencia CC BY‑SA 4.0."
+
+---
+
+## 2d. Europe — Eurostat
+
+Researched and verified on **2026‑12‑04** by downloading the tables of Luxembourg, Germany
+and the United Kingdom.
+
+### 2d.1 `eu_eurostat_routes` — Air passenger transport routes between partner airports and main airports
+
+- One table per reporting country, `avia_par_<cc>`: 35 at the time of writing (EU members
+  except Czechia, plus IS, NO, CH, UK, BA, ME, MK, RS, TR). They are listed in Eurostat's
+  table of contents, `https://ec.europa.eu/eurostat/api/dissemination/catalogue/toc/txt?lang=en`
+  (tab separated; columns `title`, `code`, `type`, `last update of data`, …, `data start`,
+  `data end`). skyledger uses `last update of data` to skip tables that did not change.
+- Each table is downloaded whole:
+  `https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/avia_par_<cc>?format=TSV&compressed=true`
+  (Germany: 11 MB gzip, 75,844 rows × 401 period columns, read in under a second).
+- Licence: Eurostat's copyright notice — **CC BY 4.0**, acknowledge the source and indicate
+  changes (<https://ec.europa.eu/eurostat/help/copyright-notice>). Methodology:
+  <https://ec.europa.eu/eurostat/cache/metadata/en/avia_pa_esms.htm>.
+
+Format: the first column is `freq,unit,tra_meas,airp_pr\TIME_PERIOD`, the dimensions joined
+by commas; every other column is one period, written `YYYY`, `YYYY-Qn` or `YYYY-MM` with a
+trailing space. Values are `:` (not available), a number, or a number and a flag (`1234 b`,
+break in series).
+
+| Dimension | Values | skyledger |
+|---|---|---|
+| `freq` | `A` year, `Q` quarter, `M` month | only `M` |
+| `unit` | `PAS`, `FLIGHT`, `SEAT` | implied by `tra_meas` |
+| `tra_meas` | `PAS_BRD` passengers on board, `PAS_CRD` passengers carried, `CAF_PAS` commercial passenger flights, `ST_PAS` passenger seats; each also as `_DEP` (departures) and `_ARR` (arrivals) | `PAS_BRD_*` → `passengers`, `CAF_PAS_*` → `flights`, `ST_PAS_*` → `seats`; `PAS_CRD` and the totals without a suffix are not used |
+| `airp_pr` | `<reporting country>_<ICAO>_<partner country>_<ICAO>`, e.g. `LU_ELLX_DE_EDDF` (Eurostat writes `EL` for Greece, `UK` for the UK) | `_DEP`: origin = reporting airport; `_ARR`: origin = partner airport |
+
+**Each flight once.** A flight between two reporting countries is declared twice, as a
+departure by one and an arrival by the other (Luxembourg → Frankfurt, December 2019:
+7,687 passengers declared by Luxembourg; Germany declares the same flights). Eurostat's own
+totals keep the departure declaration, and so does skyledger: an arrival is used only when
+the partner country did not report that year (Tunisia always; the UK from 2020, its last
+year in Eurostat being 2019). The years each country reported are copied from the table of
+contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they change.
+
+**Quirks found**
+
+- Only **main airports** report (over 150,000 passengers a year). Arrivals at a main
+  airport from a small airport inside a reporting country are lost (that country's
+  departure is not published, and the arrival is dropped as a duplicate).
+- Domestic flights are declared at both ends too; the same rule keeps them once.
+- No airline, cargo, mail or scheduled/charter split: `airline_*` null (`airline_source`
+  `""`), `service` `other`, `cargo_kg`/`mail_kg` null. `market` is `domestic` when both
+  airports are in the same country.
+- Monthly data are complete up to 2024‑12 for most countries, i.e. about a year behind;
+  some countries published only quarterly or yearly figures in early years, which are not
+  used.
+- `source_country` is `EU` for every row; the reporting country is the country of the
+  departure airport (or of the arrival airport for kept arrivals).
+
+**Citation**: "Source: Eurostat, air passenger transport routes (avia_par_*), licence CC BY
+4.0."
 
 ---
 

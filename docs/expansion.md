@@ -33,18 +33,10 @@ Details of each in [sources.md](sources.md).
   with a curated alias table. Mexico City has two airports (MEX, NLU), so a city pair is
   not always an airport pair: keep it at city level or leave the airport null.
 
-### European Union — Eurostat (verified, new region)
+### European Union — Eurostat (done, 2026‑12‑04)
 
-- Tables `avia_par_<cc>` (one per reporting country, e.g. `avia_par_es` for Spain):
-  "Air passenger transport routes between partner airports and main airports".
-- Bulk download, verified:
-  `https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/avia_par_es?format=TSV&compressed=true`
-  (5.5 MB gzip for Spain). Dimensions: frequency (month/quarter/year), unit (passengers,
-  flights, seats), measure, and the airport pair as ICAO codes (`ES_GCFV_AT_LOWW`).
-- What it holds: monthly passengers, flights and seats per airport pair, for every EU/EEA
-  country. **No airline.** Spain's file ended in 2024 when checked, so the lag can be a year.
-- Fits `route_monthly` with `airline_*` null. Licence: Eurostat reuse policy (attribution).
-  Would make skyledger useful outside Latin America at once.
+Added as `eu_eurostat_routes` (`source_country` `EU`): monthly passengers, flights and seats
+per airport pair from the 35 `avia_par_<cc>` tables. See `docs/sources.md`, section 2d.
 
 ### United States — BTS T‑100 (not verified)
 

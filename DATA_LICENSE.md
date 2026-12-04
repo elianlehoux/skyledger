@@ -17,6 +17,7 @@ counts.
 | `ar_anac_movements` — Aterrizajes y despegues procesados por ANAC | Administración Nacional de Aviación Civil (ANAC), Argentina, via the Secretaría de Transporte | CC-BY-4.0 | datos.transporte.gob.ar / datos.gob.ar |
 | `cl_jac_traffic` — Tráfico Aéreo | Junta de Aeronáutica Civil (JAC), Chile | CC0 1.0 (Creative Commons CCZero) | dataset entry on datos.gob.cl |
 | `co_aerocivil_traffic` — Tráfico por Equipo | Unidad Administrativa Especial de Aeronáutica Civil (Aerocivil), Colombia | CC BY-SA 4.0 | dataset entry on datos.gov.co |
+| `eu_eurostat_routes` — Air passenger transport routes between partner airports and main airports (`avia_par_*`) | Eurostat, European Commission | CC BY 4.0 | ec.europa.eu/eurostat/help/copyright-notice |
 | `ref_ourairports` — airport codes and names | OurAirports | Public domain | ourairports.com |
 | `ref_ar_aerodromos` — Argentine aerodromes and heliports | ANAC Argentina / Ministerio de Transporte | "Other (Open)" | datos.gob.ar |
 
@@ -39,6 +40,7 @@ lines (also returned by `skyledger sources`, in the release notes and in every M
   CC0.
 - Fuente: Unidad Administrativa Especial de Aeronáutica Civil (Aerocivil), Colombia —
   Tráfico por Equipo, datos.gov.co, licencia CC BY-SA 4.0.
+- Source: Eurostat, air passenger transport routes (avia_par_*), licence CC BY 4.0.
 - Airport codes and names: OurAirports (public domain).
 - Aeródromos y helipuertos de Argentina (ANAC), datos.transporte.gob.ar.
 
@@ -56,6 +58,8 @@ CC-BY asks that changes be indicated. The published tables are not the original 
 - Argentine monthly routes (`route_monthly`) are aggregated from individual movements.
 - Chilean rows of one flight stage, and Colombian rows of one route flown with several
   aircraft types, are added up; a negative Chilean cargo correction is left empty.
+- Eurostat rows keep one declaration per flight (the departure, or the arrival when the
+  departure country does not report) and only monthly figures.
 
 **Share-alike.** The Colombian data is CC BY-SA 4.0: if you publish an adapted version of
 the `co_aerocivil_traffic` rows (for example a cleaned table), it must carry the same
