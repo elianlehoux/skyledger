@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Social preview card (1200x630). Rendered to site/social.png and docs/img/social.png by
+     scripts/social/render.sh with headless Chrome. -->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { background: #f3f6f5; color: #15243b; font-family: "Atkinson Hyperlegible", sans-serif;
+         position: relative; }
+  .rings { position: absolute; right: -120px; top: -150px; }
+  main { position: absolute; left: 72px; top: 58px; bottom: 50px; width: 820px;
+         display: flex; flex-direction: column; }
+  .wm { font: 700 44px "Barlow Condensed"; }
+  .wm span { color: #a3246e; }
+  h1 { margin: 40px 0 0; font: 700 88px/0.98 "Barlow Condensed"; }
+  p { margin: 22px 0 0; width: 700px; font-size: 26px; line-height: 1.4; color: #4a5a6e; }
+  .codes { margin-top: auto; display: flex; gap: 28px;
+           font: 700 64px/1 "Barlow Condensed"; color: #a3246e; }
+  .codes b:nth-child(even) { color: #2c6a9e; }
+</style></head><body>
+<svg class="rings" width="560" height="560" viewBox="0 0 560 560" aria-hidden="true">
+  <g fill="none" stroke="#a3246e" stroke-width="3" opacity="0.55">
+    <circle cx="280" cy="280" r="120"/><circle cx="280" cy="280" r="190" stroke-dasharray="10 10"/>
+    <circle cx="280" cy="280" r="260"/></g>
+  <g stroke="#2c6a9e" stroke-width="3" opacity="0.5">
+    <line x1="0" y1="430" x2="560" y2="130"/><line x1="90" y1="0" x2="420" y2="560"/></g>
+  <circle cx="280" cy="280" r="16" fill="#a3246e"/>
+</svg>
+<main><div class="wm">sky<span>ledger</span></div>
+<h1>Official air traffic,<br>in one schema</h1>
+<p>Passengers, routes and airlines from the aviation authorities of the United States, Brazil, Argentina, Chile, Colombia and Europe.</p>
+<div class="codes"><b>ATL</b><b>GRU</b><b>EZE</b><b>SCL</b><b>BOG</b><b>MAD</b></div></main>
+</body></html>

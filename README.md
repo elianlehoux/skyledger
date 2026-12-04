@@ -13,6 +13,8 @@ Python, SQL and AI assistants.**
 
 🇺🇸 United States · 🇧🇷 Brazil · 🇦🇷 Argentina · 🇨🇱 Chile · 🇨🇴 Colombia · 🇪🇺 35 European countries
 
+**[Explore the data in your browser →](https://elianlehoux.github.io/skyledger/)**
+
 *[En español más abajo](#en-español)*
 
 </div>
@@ -205,6 +207,9 @@ cualquier país que publique sus datos.
   período de cada cifra.
 - **Actualizado a diario**: un workflow de GitHub reconstruye las tablas, las valida y las
   publica como releases `data-AAAA.MM.DD`.
+
+Mirá los datos de cualquier aeropuerto en el navegador:
+[elianlehoux.github.io/skyledger](https://elianlehoux.github.io/skyledger/).
 
 ### Preguntale a Claude
 
