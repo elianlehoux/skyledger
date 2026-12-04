@@ -1,0 +1,181 @@
+"""What happens when a publisher changes its pages or files.
+
+Every case starts from a folder that holds good data, breaks one thing on the fake web
+and runs an update. It must fail with a message that says what changed and where, never
+with a raw Python error, keep every file already written, and still update the rest.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from collections.abc import Callable
+
+import pytest
+
+from aerolatam.config import Settings
+from aerolatam.http import HttpClient
+from aerolatam.pipeline import Pipeline, UpdateReport
+from aerolatam.sources.ar_anac import CKAN_API, PACKAGE_ID
+from aerolatam.sources.br_anac import STATS_PAGE, VRA_ROOT
+from aerolatam.storage import Manifest
+from tests.conftest import GOVBR, NOW, FakeWeb
+
+PACKAGE = f"{CKAN_API}?id={PACKAGE_ID}"
+STATS_2026 = f"{GOVBR}/2026.csv/@@download/file"
+VRA_2026_10 = f"{VRA_ROOT}2026/10%20-%20Outubro/VRA_202610.csv"
+HTML_ERROR = b"<!DOCTYPE html><html><body><h1>Em manuten\xc3\xa7\xc3\xa3o</h1></body></html>"
+
+
+def ar_2026(web: FakeWeb) -> str:
+    package = json.loads(web.pages[PACKAGE])
+    return next(r["url"] for r in package["result"]["resources"] if r["name"].endswith("2026"))
+
+
+def edit_package(web: FakeWeb, change: Callable[[dict[str, object]], None]) -> None:
+    package = json.loads(web.pages[PACKAGE])
+    change(package)
+    web.pages[PACKAGE] = json.dumps(package).encode()
+
+
+def republish(web: FakeWeb, url: str, body: bytes) -> None:
+    web.pages[url] = body
+
+
+def replace(url: str, old: bytes, new: bytes) -> Callable[[FakeWeb], None]:
+    def go(web: FakeWeb) -> None:
+        target = ar_2026(web) if url == "AR_2026" else url
+        assert old in web.pages[target], old
+        republish(web, target, web.pages[target].replace(old, new))
+
+    return go
+
+
+def serve(url: str, body: bytes) -> Callable[[FakeWeb], None]:
+    def go(web: FakeWeb) -> None:
+        republish(web, ar_2026(web) if url == "AR_2026" else url, body)
+
+    return go
+
+
+def ckan(change: Callable[[dict[str, object]], None]) -> Callable[[FakeWeb], None]:
+    return lambda web: edit_package(web, change)
+
+
+def rename_resources(package: dict[str, object]) -> None:
+    for item in package["result"]["resources"]:  # type: ignore[index]
+        item["name"] = "Movimientos"
+
+
+def drop_result(package: dict[str, object]) -> None:
+    del package["result"]
+
+
+def ar_latin1(web: FakeWeb) -> None:
+    url = ar_2026(web)
+    republish(web, url, web.pages[url].decode("utf-8-sig").encode("latin-1"))
+
+
+# (id, breakage, source that fails, resource or step named, fragment of the message)
+CASES: list[tuple[str, Callable[[FakeWeb], None], str, str, str]] = [
+    # discovery: the pages that list the files
+    ("stats page redesigned", serve(STATS_PAGE, b"<html><a href='/x'>Novo portal</a></html>"),
+     "br_anac", "br_anac_stats", "no yearly CSV links"),
+    ("vra listing empty", serve(VRA_ROOT, b"<html><pre></pre></html>"),
+     "br_anac", "br_anac_vra", "no year folders"),
+    ("ckan reports an error", serve(PACKAGE, b'{"success": false, "error": "Not found"}'),
+     "ar_anac", "ar_anac", "CKAN error"),
+    ("ckan answers html", serve(PACKAGE, HTML_ERROR), "ar_anac", "ar_anac", "not JSON"),
+    ("ckan payload reshaped", ckan(drop_result), "ar_anac", "ar_anac", "no 'result'"),
+    ("ckan resources renamed", ckan(rename_resources),
+     "ar_anac", "ar_anac", "no yearly CSV resources"),
+    # files: what a download contains
+    ("stats column renamed", replace(STATS_2026, b"ASSENTOS", b"LUGARES"),
+     "br_anac", "br_anac_stats/2026", "missing column 'ASSENTOS'"),
+    ("stats new flight group", replace(STATS_2026, b";REGULAR;", b";CHARTER;"),
+     "br_anac", "br_anac_stats/2026", "CHARTER"),
+    ("stats empty file", serve(STATS_2026, b""), "br_anac", "br_anac_stats/2026", "the file is empty"),
+    ("stats html instead of csv", serve(STATS_2026, HTML_ERROR),
+     "br_anac", "br_anac_stats/2026", "HTML page instead of a CSV"),
+    ("stats comma separated", replace(STATS_2026, b";", b","),
+     "br_anac", "br_anac_stats/2026", "separator seems to have changed"),
+    ("vra column renamed", replace(VRA_2026_10, b'"Partida Real"', b'"Partida Efetiva"'),
+     "br_anac", "br_anac_vra/2026-10", "renamed to 'Partida Efetiva'"),
+    ("vra new date format", replace(VRA_2026_10, b'"2026-10-25 00:44:00"', b'"10/25/2026 12:44 AM"'),
+     "br_anac", "br_anac_vra/2026-10", "Partida Real"),
+    ("vra new status", replace(VRA_2026_10, b'"REALIZADO"', b'"DESVIADO"'),
+     "br_anac", "br_anac_vra/2026-10", "DESVIADO"),
+    ("vra html instead of csv", serve(VRA_2026_10, HTML_ERROR),
+     "br_anac", "br_anac_vra/2026-10", "HTML page instead of a CSV"),
+    ("ar column dropped", replace("AR_2026", b";Calidad dato", b";Calidad"),
+     "ar_anac", "ar_anac_movements/2026", "renamed to 'Calidad'"),
+    ("ar new movement type", replace("AR_2026", b";Despegue;", b";Toque y despegue;"),
+     "ar_anac", "ar_anac_movements/2026", "Toque y despegue"),
+    ("ar latin-1 encoding", ar_latin1, "ar_anac", "ar_anac_movements/2026", "not valid utf-8"),
+    ("ar rows longer than header", replace("AR_2026", b";Calidad dato", b""),
+     "ar_anac", "ar_anac_movements/2026", "more fields than the header"),
+    ("ar empty file", serve("AR_2026", b""), "ar_anac", "ar_anac_movements/2026", "the file is empty"),
+]  # fmt: skip
+
+
+@pytest.fixture
+def loaded(settings: Settings, http: HttpClient) -> dict[str, str]:
+    """Run once on good data; return every written file with its checksum."""
+    assert Pipeline(settings, http=http, now=NOW).update().ok
+    return files(settings)
+
+
+def rerun(settings: Settings, http: HttpClient, countries: list[str] | None = None) -> UpdateReport:
+    """Download and re-read every file, as if each publisher had bumped its listing date."""
+    shutil.rmtree(settings.raw_cache_dir)
+    return Pipeline(settings, http=http, now=NOW).update(countries, force=True)
+
+
+def files(settings: Settings) -> dict[str, str]:
+    manifest = Manifest.load(settings.manifest_path)
+    return {rel: sha for state in manifest.resources.values() for rel, sha in state.files.items()}
+
+
+@pytest.mark.parametrize(
+    ("breakage", "failing", "where", "fragment"),
+    [case[1:] for case in CASES],
+    ids=[case[0] for case in CASES],
+)
+def test_format_change_fails_cleanly(
+    settings: Settings,
+    http: HttpClient,
+    web: FakeWeb,
+    loaded: dict[str, str],
+    breakage: Callable[[FakeWeb], None],
+    failing: str,
+    where: str,
+    fragment: str,
+) -> None:
+    breakage(web)
+    report = rerun(settings, http)
+    assert not report.ok
+    by_source = {s.source: s for s in report.sources}
+    (error,) = by_source[failing].errors
+    assert error.startswith(where), error
+    assert fragment in error, error
+    assert "Traceback" not in error and "Error:" not in error, error
+    for other, sub in by_source.items():
+        if other != failing:
+            assert sub.ok, sub.errors
+    # whatever was written before is still there and unchanged
+    assert files(settings) == loaded
+    for rel in loaded:
+        assert (settings.data_dir / rel).exists(), rel
+
+
+def test_one_broken_listing_does_not_hide_the_other_dataset(
+    settings: Settings, http: HttpClient, web: FakeWeb, loaded: dict[str, str]
+) -> None:
+    web.pages[STATS_PAGE] = b"<html>novo portal</html>"
+    web.pages[VRA_2026_10] = web.pages[VRA_2026_10].replace(b'"2418"', b'"2419"', 1)
+    report = rerun(settings, http, ["BR"])
+    (br,) = report.sources
+    assert not br.ok
+    assert [e.split(":")[0] for e in br.errors] == ["br_anac_stats"]
+    # the VRA files were still checked, and the changed month was reprocessed
+    assert {o.key: o.status for o in br.outcomes}["br_anac_vra/2026-10"] == "updated"
