@@ -28,6 +28,8 @@ Every day at 06:17 UTC, or by hand from the Actions tab (**Run workflow**):
 | Where | Name | Meaning |
 |---|---|---|
 | repository variable | `SKYLEDGER_MIN_YEAR` | ignore source files before this year (unset: all years) |
+| repository secret | `HF_TOKEN` | Hugging Face write token; with `HF_DATASET`, each release is mirrored there |
+| repository variable | `HF_DATASET` | Hugging Face dataset to mirror to, e.g. `elianlehoux/skyledger` (card: `docs/hf-dataset-card.md`) |
 | Run workflow input | `min_year` | the same, for one manual run |
 
 The workflow needs only the default `GITHUB_TOKEN` (write access to contents and issues).

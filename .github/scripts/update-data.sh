@@ -65,6 +65,7 @@ if [[ "$check_ok" == true ]]; then
       --title "Data $(date -u +%Y-%m-%d)" --notes-file "$WORK/release/RELEASE_NOTES.md"
     published=$tag
     echo "::notice::Published $tag"
+    TAG=$tag bash .github/scripts/mirror-hf.sh || echo "::warning::The Hugging Face mirror failed."
   else
     echo "::notice::No table file changed; nothing to publish."
   fi

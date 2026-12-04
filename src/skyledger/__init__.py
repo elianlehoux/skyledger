@@ -1,6 +1,6 @@
 """skyledger: official civil aviation open data, unified (starting with Latin America)."""
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 # ``__version__`` must be defined before these imports: skyledger.config reads it.
 from skyledger.api import (

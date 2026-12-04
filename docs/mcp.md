@@ -20,8 +20,9 @@ A running server sees later updates without a restart.
 ## 2. Connect it
 
 The commands below run skyledger with [uv](https://docs.astral.sh/uv/). `uvx skyledger`
-works once the package is on PyPI; until then, run it from a clone with
-`uv --directory /path/to/skyledger run skyledger mcp`.
+works once the package is on PyPI; until then, use
+`uvx --from git+https://github.com/elianlehoux/skyledger skyledger mcp`, or run it from a
+clone with `uv --directory /path/to/skyledger run skyledger mcp`.
 
 ### Claude Code
 

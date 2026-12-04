@@ -7,9 +7,9 @@ Python, SQL and AI assistants.**
 
 [![CI](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml/badge.svg)](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml)
 [![Data](https://github.com/elianlehoux/skyledger/actions/workflows/update-data.yml/badge.svg)](https://github.com/elianlehoux/skyledger/releases)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
-[![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
-[![Data: open licences](https://img.shields.io/badge/data-CC0%20·%20CC--BY%20·%20CC--BY--SA-green)](DATA_LICENSE.md)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://github.com/elianlehoux/skyledger/blob/main/pyproject.toml)
+[![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](https://github.com/elianlehoux/skyledger/blob/main/LICENSE)
+[![Data: open licences](https://img.shields.io/badge/data-CC0%20·%20CC--BY%20·%20CC--BY--SA-green)](https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md)
 
 🇺🇸 United States · 🇧🇷 Brazil · 🇦🇷 Argentina · 🇨🇱 Chile · 🇨🇴 Colombia · 🇪🇺 35 European countries
 
@@ -20,8 +20,8 @@ Python, SQL and AI assistants.**
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/recovery-dark.svg">
-  <img alt="Monthly air passengers in Brazil, Argentina, Chile and Colombia since 2020, indexed to the 2023 average" src="docs/img/recovery-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elianlehoux/skyledger/main/docs/img/recovery-dark.svg">
+  <img alt="Monthly air passengers in Brazil, Argentina, Chile and Colombia since 2020, indexed to the 2023 average" src="https://raw.githubusercontent.com/elianlehoux/skyledger/main/docs/img/recovery-light.svg">
 </picture>
 
 Every country's aviation authority publishes its traffic statistics, each in its own
@@ -30,15 +30,15 @@ same tables, so a question like *"which airline carries the most passengers betw
 Santiago and Lima?"* is one line of code, or one question to Claude.
 
 - **One schema for every country**: monthly routes, individual flights and airport
-  movements, with airports and airlines resolved to ICAO/IATA codes ([schema](docs/schema.md)).
+  movements, with airports and airlines resolved to ICAO/IATA codes ([schema](https://github.com/elianlehoux/skyledger/blob/main/docs/schema.md)).
 - **Honest data**: a figure the source does not publish is `null`, never estimated or
   turned into 0. Every row says which country and dataset it came from.
 - **Local and fast**: Parquet files queried with DuckDB and Polars. An update fetches only
   the files that changed.
 - **For AI assistants**: an MCP server whose answers cite the source, licence and period
-  of every figure ([docs/mcp.md](docs/mcp.md)).
+  of every figure ([docs/mcp.md](https://github.com/elianlehoux/skyledger/blob/main/docs/mcp.md)).
 - **Updated every day**: a GitHub workflow rebuilds the tables, validates them and
-  publishes them as `data-YYYY.MM.DD` releases ([docs/data-releases.md](docs/data-releases.md)).
+  publishes them as `data-YYYY.MM.DD` releases ([docs/data-releases.md](https://github.com/elianlehoux/skyledger/blob/main/docs/data-releases.md)).
 
 ## Ask Claude
 
@@ -60,7 +60,7 @@ Then just ask:
 > *Which airlines fly Miami–Buenos Aires, and how full are their planes?*
 
 Six read-only tools (`list_sources`, `route_traffic`, `airline_summary`,
-`airport_traffic`, `new_routes`, `run_sql`). Claude Desktop setup: [docs/mcp.md](docs/mcp.md).
+`airport_traffic`, `new_routes`, `run_sql`). Claude Desktop setup: [docs/mcp.md](https://github.com/elianlehoux/skyledger/blob/main/docs/mcp.md).
 
 ## Python quickstart
 
@@ -160,11 +160,11 @@ figures run to 2024 (Eurostat publishes about a year late); the UK until 2019.
 
 A flight between two covered countries appears in both countries' data; rows carry
 `source_country` so they are not added together by mistake. Quirks of each source:
-[docs/sources.md](docs/sources.md). Licences and attribution: [DATA_LICENSE.md](DATA_LICENSE.md).
+[docs/sources.md](https://github.com/elianlehoux/skyledger/blob/main/docs/sources.md). Licences and attribution: [DATA_LICENSE.md](https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md).
 
 ## Roadmap
 
-Researched and ranked in [docs/expansion.md](docs/expansion.md):
+Researched and ranked in [docs/expansion.md](https://github.com/elianlehoux/skyledger/blob/main/docs/expansion.md):
 
 - **Mexico** (AFAC): researched, but its terms forbid redistribution, so it is left out.
 - Peru, Ecuador, Uruguay and Central America: to research.
@@ -173,7 +173,7 @@ Researched and ranked in [docs/expansion.md](docs/expansion.md):
 ## Contributing
 
 New countries are welcome — a country is one Python module, small real fixtures and the
-contract tests every connector must pass. [CONTRIBUTING.md](CONTRIBUTING.md) explains it
+contract tests every connector must pass. [CONTRIBUTING.md](https://github.com/elianlehoux/skyledger/blob/main/CONTRIBUTING.md) explains it
 step by step.
 
 ```bash
@@ -184,8 +184,8 @@ uv run ruff check src tests && uv run mypy src tests
 
 ## License
 
-Code: [Apache License 2.0](LICENSE). Data: the licences of the sources, see
-[DATA_LICENSE.md](DATA_LICENSE.md). skyledger is an independent project, not affiliated
+Code: [Apache License 2.0](https://github.com/elianlehoux/skyledger/blob/main/LICENSE). Data: the licences of the sources, see
+[DATA_LICENSE.md](https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md). skyledger is an independent project, not affiliated
 with any aviation authority.
 
 ---
@@ -238,13 +238,13 @@ ANAC Brasil (CC-BY), ANAC Argentina (CC-BY 4.0), JAC Chile (CC0), Aerocivil Colo
 (CC BY-SA 4.0), Eurostat (CC BY 4.0), BTS de Estados Unidos (dominio público), OurAirports (dominio público) y el catálogo de aeródromos de ANAC
 Argentina. Cada país publica cosas distintas (ver la tabla de arriba): Argentina no
 publica asientos ni carga, Chile no publica vuelos ni asientos, Colombia publica solo
-pasajeros pagos y Eurostat no publica aerolíneas. Detalle en [docs/sources.md](docs/sources.md) y cómo citarlas en
-[DATA_LICENSE.md](DATA_LICENSE.md).
+pasajeros pagos y Eurostat no publica aerolíneas. Detalle en [docs/sources.md](https://github.com/elianlehoux/skyledger/blob/main/docs/sources.md) y cómo citarlas en
+[DATA_LICENSE.md](https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md).
 
 ### Contribuir y hoja de ruta
 
-Para sumar un país, seguí [CONTRIBUTING.md](CONTRIBUTING.md). Próximos candidatos,
-investigados en [docs/expansion.md](docs/expansion.md): Perú, Ecuador, Uruguay y
+Para sumar un país, seguí [CONTRIBUTING.md](https://github.com/elianlehoux/skyledger/blob/main/CONTRIBUTING.md). Próximos candidatos,
+investigados en [docs/expansion.md](https://github.com/elianlehoux/skyledger/blob/main/docs/expansion.md): Perú, Ecuador, Uruguay y
 Centroamérica. México (AFAC) quedó afuera porque sus términos prohíben redistribuir.
 
 El código tiene licencia Apache 2.0; los datos conservan la licencia de cada fuente.

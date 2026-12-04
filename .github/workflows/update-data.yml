@@ -35,6 +35,8 @@ jobs:
           SKYLEDGER_DATA_DIR: ${{ runner.temp }}/skyledger
           SKYLEDGER_RELEASE_REPO: ${{ github.repository }}
           MIN_YEAR: ${{ inputs.min_year || vars.SKYLEDGER_MIN_YEAR }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET: ${{ vars.HF_DATASET }}
           WORK: ${{ runner.temp }}/build
         run: uv run --no-sync bash .github/scripts/update-data.sh
       - name: Keep the reports
