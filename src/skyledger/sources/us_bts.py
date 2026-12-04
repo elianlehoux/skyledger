@@ -8,9 +8,10 @@ TranStats has no file listing: a year is downloaded by posting its download form
 (``DL_SelectFields.aspx``) back with the fields wanted, as a browser does. The form page
 also says which month is the latest published ("Latest Available Data: August 2026").
 
-* ``CLASS`` (14 CFR 291.45): ``F`` scheduled passenger/cargo, ``G`` scheduled all-cargo,
-  ``L`` non-scheduled civilian passenger/cargo, ``P`` non-scheduled civilian all-cargo,
-  ``N`` / ``R`` non-scheduled military. ``service_raw`` keeps the letter.
+* ``CLASS`` follows BTS's lookup table ``L_SERVICE_CLASS``: ``A``, ``C``, ``E``, ``F``, ``G``
+  and ``K`` are scheduled services, ``L``, ``N``, ``P``, ``Q``, ``R`` and ``V``
+  non-scheduled ones, ``H`` non-revenue, ``Z`` "all service". ``service_raw`` keeps the
+  letter.
 * ``FREIGHT`` and ``MAIL`` are in pounds; skyledger converts them to kilograms.
 * One row per aircraft type: rows of the same month, carrier, airport pair and class are
   added up.
@@ -31,7 +32,7 @@ import polars as pl
 
 from skyledger.http import Downloaded, DownloadError
 from skyledger.reference import AirlineCodes, AirportCodes, Reference
-from skyledger.schema import ROUTE_MONTHLY, UTC_DATETIME, Market, Service
+from skyledger.schema import AIRLINE_IATA, ROUTE_MONTHLY, UTC_DATETIME, Market, Service
 from skyledger.sources.base import (
     DatasetInfo,
     Normalized,
@@ -59,13 +60,22 @@ MEASURES = {
     "FREIGHT": "cargo_kg",
     "MAIL": "mail_kg",
 }
+# BTS lookup table L_SERVICE_CLASS (Download_Lookup.asp?Y11x72=Y_fReiVPR_PYNff)
 SERVICE_CLASS = {
-    "F": Service.SCHEDULED,
-    "G": Service.SCHEDULED,
-    "L": Service.NON_SCHEDULED,
-    "P": Service.NON_SCHEDULED,
-    "N": Service.NON_SCHEDULED,
-    "R": Service.NON_SCHEDULED,
+    "A": Service.SCHEDULED,  # scheduled first class passenger/cargo
+    "C": Service.SCHEDULED,  # scheduled coach passenger/cargo
+    "E": Service.SCHEDULED,  # scheduled mixed first class and coach
+    "F": Service.SCHEDULED,  # scheduled passenger/cargo
+    "G": Service.SCHEDULED,  # scheduled all cargo
+    "K": Service.SCHEDULED,  # scheduled service (F+G)
+    "H": Service.NON_REVENUE,  # humane reason, non-revenue
+    "L": Service.NON_SCHEDULED,  # non-scheduled civilian passenger/cargo
+    "N": Service.NON_SCHEDULED,  # non-scheduled military passenger/cargo
+    "P": Service.NON_SCHEDULED,  # non-scheduled civilian all cargo
+    "Q": Service.NON_SCHEDULED,  # non-scheduled services other than charter
+    "R": Service.NON_SCHEDULED,  # non-scheduled military all cargo
+    "V": Service.NON_SCHEDULED,  # non-scheduled service (L+N+P+R, or L+P+Q)
+    "Z": Service.OTHER,  # all service (K+V)
 }
 _HIDDEN = re.compile(r'<input type="hidden" name="(__\w+)" id="\1" value="([^"]*)"')
 _YEAR_SELECT = re.compile(r'<select name="cboYear".*?</select>', re.S)
@@ -228,8 +238,15 @@ class UnitedStatesBTS(Source):
             pl.lit(False).alias("is_provisional"),
             pl.lit(ingested_at).cast(UTC_DATETIME).alias("ingested_at"),
         )
+        # BTS codes are IATA codes, with "(1)", "(2)" for codes BTS saw reused; each one is
+        # mapped in airline_aliases.csv. Unmapped two-letter codes still give airline_iata.
+        source = pl.col("airline_source")
         out = reference.resolve_airlines(
-            out, country=self.country, codes=AirlineCodes.IATA, name_column="__name"
+            out, country=self.country, codes=AirlineCodes.NAME, name_column="__name"
+        ).with_columns(
+            pl.coalesce(
+                "airline_iata", pl.when(source.str.contains(AIRLINE_IATA)).then(source)
+            ).alias("airline_iata")
         )
         for prefix in ("origin", "destination"):
             out = reference.resolve_airports(

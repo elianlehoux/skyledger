@@ -108,6 +108,10 @@ def test_published_zeros_stay_zeros_and_territories_are_domestic(
     cape = out.filter((pl.col("airline_source") == "9K") & (pl.col("origin_source") == "ACK"))
     assert cape.select("flights", "passengers").rows() == [(0, 0)]
     assert cape["market"].to_list() == ["domestic"]
+    # BTS carrier codes resolve through airline_aliases.csv
+    assert cape.select("airline_icao", "airline_iata", "airline_name").rows() == [
+        ("KAP", "9K", "Cape Air")
+    ]
     # San Juan (US territory) -> Virgin Gorda (British Virgin Islands)
     vij = out.filter(pl.col("destination_source") == "VIJ")
     assert vij["market"].to_list() == ["international"]
@@ -141,8 +145,8 @@ def test_unknown_class_and_wrong_year_fail(
     with zipfile.ZipFile(io.BytesIO(header)) as z:
         text = z.read(z.namelist()[0]).decode()
     path = tmp_path / "t.zip"
-    path.write_bytes(zipped(text.replace(",F\n", ",Z\n", 1)))
-    with pytest.raises(SourceFormatError, match="'Z'"):
+    path.write_bytes(zipped(text.replace(",F\n", ",X\n", 1)))
+    with pytest.raises(SourceFormatError, match="'X'"):
         routes(http, reference, 2025, path)
     with pytest.raises(SourceFormatError, match="rows of years"):
         routes(http, reference, 2026, FIX / "T_T100_SEGMENT_ALL_CARRIER_2025.zip")

@@ -425,10 +425,10 @@ contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they 
 
 | Source column | skyledger | Notes |
 |---|---|---|
-| `UNIQUE_CARRIER`, `UNIQUE_CARRIER_NAME` | `airline_source`, resolved by IATA | the name helps when an IATA code is shared |
+| `UNIQUE_CARRIER`, `UNIQUE_CARRIER_NAME` | `airline_source`, resolved through `airline_aliases.csv` | BTS uses IATA codes and adds `(1)`, `(2)` to a code that was reused (`PA (1)` is the old Pan Am); the 209 carriers that make up 99.5 % of passengers and most cargo are mapped (checked against Wikidata, four against Wikipedia); `airline_name` falls back to BTS's name |
 | `ORIGIN`, `DEST` | `origin_source`, `destination_source`, resolved by IATA | |
 | `ORIGIN_COUNTRY`, `DEST_COUNTRY` | `market` | domestic when both are `US`; Puerto Rico and other territories are `US` |
-| `CLASS` | `service`, `service_raw` | 14 CFR 291.45: `F` scheduled passenger/cargo and `G` scheduled all-cargo → scheduled; `L`, `P` (non-scheduled civilian) and `N`, `R` (military) → non_scheduled |
+| `CLASS` | `service`, `service_raw` | BTS lookup table `L_SERVICE_CLASS`: `A`, `C`, `E`, `F` (scheduled passenger/cargo), `G` (scheduled all cargo), `K` → scheduled; `L`, `N`, `P`, `Q` (non-scheduled other than charter, seen in 1990), `R`, `V` → non_scheduled; `H` (humane reason, non-revenue) → non_revenue; `Z` (all service) → other |
 | `DEPARTURES_PERFORMED` | `flights` | |
 | `SEATS`, `PASSENGERS` | `seats`, `passengers` | |
 | `FREIGHT`, `MAIL` | `cargo_kg`, `mail_kg` | published in pounds; × 0.45359237 |
@@ -437,6 +437,8 @@ contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they 
   added up. Rows published as all zeros (a carrier that reported a route it did not fly)
   are kept as zeros.
 - `passengers_paid` and `distance_flown_km` are not published (null).
+- Checked on 1990, 2000, 2010, 2018 and 2025: 97–99 % of passengers resolve to an airline
+  and over 99 % to ICAO airports.
 
 **Citation**: "Source: U.S. Department of Transportation, Bureau of Transportation
 Statistics, T-100 Segment (All Carriers)."
