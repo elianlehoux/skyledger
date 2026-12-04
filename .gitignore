@@ -8,7 +8,7 @@ __pycache__/
 htmlcov/
 dist/
 # local data cache and outputs: never commit raw data
-data/
+/data/
 .aerolatam/
 *.parquet
 !tests/fixtures/**/*.parquet

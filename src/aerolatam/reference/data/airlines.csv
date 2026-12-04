@@ -1,0 +1,57 @@
+airline_id,icao,iata,name,country,reference_source
+AAL,AAL,AA,American Airlines,US,curated; checked against Wikidata
+ACA,ACA,AC,Air Canada,CA,curated; checked against Wikidata
+AEA,AEA,UX,Air Europa,ES,curated; checked against Wikidata
+AFR,AFR,AF,Air France,FR,curated; checked against Wikidata
+AMX,AMX,AM,Aeroméxico,MX,curated; checked against Wikidata
+ANS,ANS,OY,Andes Líneas Aéreas,AR,curated
+ANZ,ANZ,NZ,Air New Zealand,NZ,curated; checked against Wikidata
+ARG,ARG,AR,Aerolíneas Argentinas,AR,curated; checked against Wikidata
+AUT,AUT,AU,Austral Líneas Aéreas,AR,curated
+AVA,AVA,AV,Avianca,CO,curated; checked against Wikidata
+AZA,AZA,AZ,Alitalia,IT,curated; checked against Wikidata
+AZN,AZN,Z8,Amaszonas,BO,curated; checked against Wikidata
+AZU,AZU,AD,Azul Linhas Aéreas,BR,curated; checked against Wikidata
+BAW,BAW,BA,British Airways,GB,curated; checked against Wikidata
+BOV,BOV,OB,Boliviana de Aviación,BO,curated; checked against Wikidata
+CCA,CCA,CA,Air China,CN,curated; checked against Wikidata
+CKS,CKS,K4,Kalitta Air,US,curated; checked against Wikidata
+CMP,CMP,CM,Copa Airlines,PA,curated; checked against Wikidata
+DAL,DAL,DL,Delta Air Lines,US,curated; checked against Wikidata
+DLH,DLH,LH,Lufthansa,DE,curated; checked against Wikidata
+DSM,DSM,4M,LATAM Airlines Argentina,AR,curated
+DWI,DWI,DM,Arajet,DO,curated; checked against Wikidata
+ETH,ETH,ET,Ethiopian Airlines,ET,curated; checked against Wikidata
+FBZ,FBZ,FO,Flybondi,AR,curated; checked against Wikidata
+FDX,FDX,FX,FedEx Express,US,curated; checked against Wikidata
+GEC,GEC,LH,Lufthansa Cargo,DE,curated; checked against Wikidata
+GLO,GLO,G3,Gol Linhas Aéreas,BR,curated; checked against Wikidata
+GTI,GTI,5Y,Atlas Air,US,curated; checked against Wikidata
+IBE,IBE,IB,Iberia,ES,curated; checked against Wikidata
+ITY,ITY,AZ,ITA Airways,IT,curated; checked against Wikidata
+JAT,JAT,JA,JetSMART (Chile),CL,curated; checked against Wikidata
+JES,JES,WJ,JetSMART Argentina,AR,curated; checked against Wikidata
+KLM,KLM,KL,KLM Royal Dutch Airlines,NL,curated; checked against Wikidata
+LAN,LAN,LA,LATAM Airlines (Chile),CL,curated; checked against Wikidata
+LAP,LAP,PZ,LATAM Airlines Paraguay,PY,curated; checked against Wikidata
+LDE,LDE,5U,LADE - Líneas Aéreas del Estado,AR,curated; checked against Wikidata
+LNE,LNE,XL,LATAM Airlines Ecuador,EC,curated; checked against Wikidata
+LPE,LPE,LP,LATAM Airlines Perú,PE,curated; checked against Wikidata
+LRC,LRC,LR,Avianca Costa Rica (LACSA),CR,curated; checked against Wikidata
+MPH,MPH,MP,Martinair,NL,curated; checked against Wikidata
+PTB,PTB,2Z,Voepass Linhas Aéreas,BR,curated; checked against Wikidata
+QTR,QTR,QR,Qatar Airways,QA,curated; checked against Wikidata
+RPB,RPB,P5,Wingo (AeroRepública),CO,curated; checked against Wikidata
+SKU,SKU,H2,Sky Airline,CL,curated; checked against Wikidata
+SWR,SWR,LX,Swiss International Air Lines,CH,curated; checked against Wikidata
+TAM,TAM,JJ,LATAM Airlines Brasil,BR,curated; checked against Wikidata
+TAP,TAP,TP,TAP Air Portugal,PT,curated; checked against Wikidata
+THY,THY,TK,Turkish Airlines,TR,curated; checked against Wikidata
+TPA,TPA,QT,Avianca Cargo (Tampa Cargo),CO,curated; checked against Wikidata
+TPU,TPU,T0,Avianca Perú (TACA Perú),PE,curated; checked against Wikidata
+UAE,UAE,EK,Emirates,AE,curated; checked against Wikidata
+UAL,UAL,UA,United Airlines,US,curated; checked against Wikidata
+UPS,UPS,5X,UPS Airlines,US,curated; checked against Wikidata
+ar-baires-fly,,,Baires Fly,AR,curated (no ICAO/IATA verified)
+ar-american-jet,,,American Jet,AR,curated (no ICAO/IATA verified)
+ar-norwegian-air-argentina,,,Norwegian Air Argentina,AR,curated (no ICAO/IATA verified)
