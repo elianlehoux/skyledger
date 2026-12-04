@@ -20,9 +20,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import duckdb
 import polars as pl
 
 import skyledger as sky
+from skyledger.query import Database
 from skyledger.sources import EU_COVERED_ISO, REGISTRY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,11 +46,15 @@ def label(key: int) -> str:
     return f"{key // 12}-{key % 12 + 1:02d}"
 
 
-DB = sky.connect()
+_db: list[Database] = []  # the connection build() works on
+
+
+def con() -> duckdb.DuckDBPyConnection:
+    return _db[0].con
 
 
 def q(sql: str) -> pl.DataFrame:
-    return pl.DataFrame(DB.con.sql(sql))
+    return pl.DataFrame(con().sql(sql))
 
 
 def register(name: str, frame: pl.DataFrame) -> None:
@@ -56,7 +62,7 @@ def register(name: str, frame: pl.DataFrame) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / f"{name}.parquet"
         frame.write_parquet(path)
-        DB.con.execute(
+        con().execute(
             f"CREATE OR REPLACE TEMP TABLE {name} AS SELECT * FROM read_parquet(?)", [str(path)]
         )
 
@@ -111,7 +117,7 @@ def airport_sources() -> pl.DataFrame:
 def ends(airports: pl.DataFrame) -> None:
     """A table with one row per airport end of each route_monthly row of the airport's source."""
     register("site_airports", airports.select("icao", "source"))
-    DB.con.execute(f"""
+    con().execute(f"""
         CREATE OR REPLACE TEMP TABLE site_ends AS
         WITH r AS (
             SELECT source_country, year::INT * 12 + month - 1 AS k, origin_icao, destination_icao,
@@ -145,7 +151,8 @@ def route(r: dict[str, Any], lookup: dict[str, dict[str, Any]]) -> dict[str, Any
     }  # fmt: skip
 
 
-def build(out: Path) -> None:
+def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSENGERS) -> None:
+    _db[:] = [db or sky.connect()]
     generated = datetime.now(UTC).replace(microsecond=0).isoformat()
     airports = airport_sources()
     ends(airports)
@@ -164,7 +171,7 @@ def build(out: Path) -> None:
         .group_by("airport", "source", "last")
         .agg(pl.col("pax").sum().alias("pax12"))
     )
-    keep = recent.filter(pl.col("pax12") >= MIN_PASSENGERS)
+    keep = recent.filter(pl.col("pax12") >= min_passengers)
     index = keep.join(names, left_on="airport", right_on="icao").sort("pax12", descending=True)
 
     # top routes and airlines per airport over the same 12 months
