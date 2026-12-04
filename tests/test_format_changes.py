@@ -29,7 +29,8 @@ HTML_ERROR = b"<!DOCTYPE html><html><body><h1>Em manuten\xc3\xa7\xc3\xa3o</h1></
 
 def ar_2026(web: FakeWeb) -> str:
     package = json.loads(web.pages[PACKAGE])
-    return next(r["url"] for r in package["result"]["resources"] if r["name"].endswith("2026"))
+    url: str = next(r["url"] for r in package["result"]["resources"] if r["name"].endswith("2026"))
+    return url
 
 
 def edit_package(web: FakeWeb, change: Callable[[dict[str, object]], None]) -> None:

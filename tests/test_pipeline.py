@@ -49,7 +49,8 @@ def republish_ar_2026(web: FakeWeb, transform: bytes, modified: str) -> None:
 
 def ar_2026_url(web: FakeWeb) -> str:
     package = json.loads(web.pages[PACKAGE_URL])
-    return next(r["url"] for r in package["result"]["resources"] if r["name"].endswith("2026"))
+    url: str = next(r["url"] for r in package["result"]["resources"] if r["name"].endswith("2026"))
+    return url
 
 
 def test_first_run_writes_every_resource(pipeline: Pipeline, settings: Settings) -> None:

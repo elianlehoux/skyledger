@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from importlib.resources import files
 from pathlib import Path
 
 import polars as pl
@@ -64,7 +65,7 @@ def test_alias_to_unknown_airline_is_rejected(
     data = tmp_path / "data"
     data.mkdir()
     (data / "airlines.csv").write_text(
-        (build.files("aerolatam.reference") / "data" / "airlines.csv").read_text(encoding="utf-8"),
+        (files("aerolatam.reference") / "data" / "airlines.csv").read_text(encoding="utf-8"),
         encoding="utf-8",
     )
     (data / "airline_aliases.csv").write_text(

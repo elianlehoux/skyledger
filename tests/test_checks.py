@@ -4,6 +4,7 @@ import json
 import shutil
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import polars as pl
@@ -106,7 +107,7 @@ def test_future_month_and_missing_reference(folder: Settings) -> None:
     assert "periods: br_anac_vra: data for 2026-10, a future month" in errors
 
 
-def route_figures(rows: list[dict[str, object]], tmp_path: Path) -> CheckReport:
+def route_figures(rows: list[dict[str, Any]], tmp_path: Path) -> CheckReport:
     path = tmp_path / "routes.parquet"
     pl.DataFrame(rows).write_parquet(path)
     con = duckdb.connect()
