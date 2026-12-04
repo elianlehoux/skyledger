@@ -270,6 +270,12 @@ Additional rules found while checking keys against real data:
   cross-joined between two days, or the same flight both `REALIZADO` and `CANCELADO`).
   Dedup rule: keep `REALIZADO` over `CANCELADO`, then the row whose actual departure is
   closest to the scheduled one; the number of dropped rows is recorded in the manifest.
+- `br_anac_vra` also repeats a few flights in two consecutive monthly files, at the month
+  boundary (3 flights in Jan–Oct 2026, e.g. GLO 9610 SBEG→SBGR departing 2026-08-01 01:05
+  local, in both the July and August files). About 30 rows a month fall outside their
+  file's month and are almost never repeated, so they are kept as published. `flight_id`
+  is unique within a file; `aerolatam check` reports the repeats as a warning, and as an
+  error above 0.1% of rows.
 - `ar_anac_movements` has 26 byte-identical rows in 2026. They are kept (two school flights
   can share minute, airport and an anonymous aircraft); `movement_id` = hash of the raw row +
   its occurrence number in the file.

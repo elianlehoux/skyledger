@@ -1,4 +1,4 @@
-"""Command line: ``aerolatam update``, ``aerolatam sources``, ``aerolatam query``."""
+"""Command line: ``aerolatam update``, ``sources``, ``query``, ``check`` and ``mcp``."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 
 import polars as pl
 
+from aerolatam.checks import check_data
 from aerolatam.config import Settings
 from aerolatam.http import HttpClient
 from aerolatam.pipeline import Pipeline, UpdateReport, coverage
@@ -109,6 +110,24 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    report = check_data(_settings(args))
+    if args.json:
+        Path(args.json).write_text(
+            json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    rows = ", ".join(f"{n:,} {t}" for t, n in report.rows.items())
+    print(f"checked {rows or 'no tables'}")
+    for finding in report.findings:
+        print(f"  {finding}", file=sys.stderr if finding.level == "error" else sys.stdout)
+    failed = report.errors or (args.strict and report.warnings)
+    print(
+        f"{'FAILED' if failed else 'ok'}: "
+        f"{len(report.errors)} error(s), {len(report.warnings)} warning(s)"
+    )
+    return 1 if failed else 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from aerolatam.mcp_server import build_server  # imports the MCP SDK only when needed
 
@@ -145,6 +164,11 @@ def build_parser() -> argparse.ArgumentParser:
     query.add_argument("--format", choices=["table", "csv", "json"], default="table")
     query.add_argument("--max-rows", type=int, default=1000, help="row cap (default 1000)")
     query.set_defaults(func=cmd_query)
+
+    check = sub.add_parser("check", help="validate the whole data folder before sharing it")
+    check.add_argument("--json", type=Path, help="write the findings as JSON to this file")
+    check.add_argument("--strict", action="store_true", help="fail on warnings too")
+    check.set_defaults(func=cmd_check)
 
     mcp = sub.add_parser("mcp", help="serve the tables to AI assistants over MCP (stdio)")
     mcp.add_argument("--timeout", type=float, default=10.0, help="run_sql time limit (s)")
