@@ -50,22 +50,9 @@ per airport pair from the 35 `avia_par_<cc>` tables. See `docs/sources.md`, sect
   the 56 Mexican city names map one-to-one to airports (checked against OurAirports, e.g.
   `SANTA LUCÍA` → MMSM, `DEL BAJIO` → MMLO); foreign cities would stay unresolved.
 
-### United States — BTS T‑100 (download verified 2026‑12‑04, not built yet)
+### United States — BTS T‑100 (done)
 
-- T-100 Segment (All Carriers) can be downloaded without a browser: GET
-  `https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FMG&QO_fu146_anzr=Nv4%20Pn44vr45`,
-  then POST the same form back with its hidden `__VIEWSTATE`, `__EVENTVALIDATION` and
-  `__VIEWSTATEGENERATOR`, `cboGeography=All`, `cboYear`, `cboPeriod` (1–12 or `All`),
-  `btnDownload=Download` and one `on` per wanted field. The answer is a zip with
-  `T_T100_SEGMENT_ALL_CARRIER.csv` (August 2026: 48,649 rows, 0.6 MB zipped).
-- Fields used: `UNIQUE_CARRIER` (IATA-like), `UNIQUE_CARRIER_NAME`, `ORIGIN`/`DEST` (IATA),
-  `ORIGIN_COUNTRY`/`DEST_COUNTRY`, `YEAR`, `MONTH`, `CLASS` (F, G, L, P),
-  `DEPARTURES_PERFORMED`, `SEATS`, `PASSENGERS`, `FREIGHT`, `MAIL`. One row per aircraft
-  type, so rows must be added up. The page states "Latest Available Data: August 2026",
-  usable as the change marker. Public domain (US government work).
-- Still to do: a `download` override in the source (the pipeline only GETs URLs), check
-  the units of `FREIGHT`/`MAIL` and the meaning of each `CLASS` letter in BTS's own field
-  documentation before mapping them, and fixtures.
+Built as `us_bts_t100`; see `docs/sources.md` §2e.
 
 ### Not researched yet
 

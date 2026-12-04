@@ -14,6 +14,7 @@ files (or byte ranges of them) from this environment, unless marked **UNVERIFIED
 | `cl_jac_traffic` | CL | Tráfico Aéreo (mensual + histórico), JAC | month × airline × flight stage (IATA) × domestic/international | CKAN API (`datos.gob.cl`) | CSV `;` UTF‑8, two files | 1984‑01 → 2026‑10 | Monthly (~day 20); historical file yearly | CC0 | ✅ downloadable (verified 2026‑12‑04) |
 | `co_aerocivil_traffic` | CO | Transporte Aéreo – Tráfico por Equipo, Aerocivil | month × airline (ICAO) × airport pair (IATA) × aircraft type × flight type | Socrata API (`datos.gov.co`, id `djjf-g4q4`) | CSV `,` UTF‑8, one query per year | 2020‑01 → 2026‑09 | Quarterly | CC BY‑SA 4.0 | ✅ downloadable (verified 2026‑12‑04) |
 | `eu_eurostat_routes` | EU | Air passenger transport routes between partner airports and main airports (`avia_par_<cc>`), Eurostat | month × reporting airport × partner airport (ICAO) × departures/arrivals | Eurostat dissemination API (TOC + SDMX 2.1 bulk TSV) | TSV, gzip, one file per reporting country | 1993‑01 → 2024‑12 (UK until 2019‑12) | Yearly‑ish; ~1 year lag | CC BY 4.0 | ✅ downloadable (verified 2026‑12‑04) |
+| `us_bts_t100` | US | Air Carrier Statistics, T-100 Segment (All Carriers), BTS | month × carrier × airport pair (IATA) × service class × aircraft type | TranStats download form (GET + POST back) | CSV in a zip, one per year | 1990‑01 → 2026‑08 | Monthly; ~3 months lag | Public domain (U.S. Government work) | ✅ downloadable (verified 2026‑12‑04) |
 | `ref_ourairports` | — | OurAirports `airports.csv` | airport | Direct HTTP (GitHub Pages mirror) | CSV `,` UTF‑8 | global | Nightly | Public domain | ✅ |
 | `ref_ar_aerodromos` | AR | Aeródromos y helipuertos (ANAC/MADHEL) | aerodrome | WFS GeoJSON (`ide.transporte.gob.ar`) | GeoJSON | 588 AR aerodromes | Irregular (2026‑10‑20) | "Other (Open)" | ✅ |
 | `ref_wikidata_airlines` | — | Wikidata airlines (P230 ICAO, P229 IATA) | airline | SPARQL | CSV/JSON | ~3.6k airlines with ICAO | live | CC0 | ✅ (ambiguous codes, see below) |
@@ -404,6 +405,41 @@ contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they 
 
 **Citation**: "Source: Eurostat, air passenger transport routes (avia_par_*), licence CC BY
 4.0."
+
+## 2e. United States — BTS
+
+### 2e.1 `us_bts_t100` — Air Carrier Statistics, T-100 Segment (All Carriers)
+
+- Every non-stop segment flown by U.S. and foreign carriers with at least one end in the
+  United States (including its territories), per month, carrier, airport pair, service
+  class and aircraft type. Years 1990 to the latest month.
+- TranStats has no file listing. A year is downloaded by fetching the download form
+  (`https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FMG&QO_fu146_anzr=Nv4%20Pn44vr45`)
+  and posting it back with its hidden `__VIEWSTATE`, `__VIEWSTATEGENERATOR` and
+  `__EVENTVALIDATION`, `cboGeography=All`, `cboYear`, `cboPeriod=All`,
+  `btnDownload=Download` and one `on` per field. The answer is a zip with one CSV.
+- The form says "Latest Available Data: August 2026"; skyledger uses it as the change
+  marker of the latest two years and treats older years as settled (`--force` refetches
+  them).
+- Licence: public domain (work of the U.S. Government).
+
+| Source column | skyledger | Notes |
+|---|---|---|
+| `UNIQUE_CARRIER`, `UNIQUE_CARRIER_NAME` | `airline_source`, resolved by IATA | the name helps when an IATA code is shared |
+| `ORIGIN`, `DEST` | `origin_source`, `destination_source`, resolved by IATA | |
+| `ORIGIN_COUNTRY`, `DEST_COUNTRY` | `market` | domestic when both are `US`; Puerto Rico and other territories are `US` |
+| `CLASS` | `service`, `service_raw` | 14 CFR 291.45: `F` scheduled passenger/cargo and `G` scheduled all-cargo → scheduled; `L`, `P` (non-scheduled civilian) and `N`, `R` (military) → non_scheduled |
+| `DEPARTURES_PERFORMED` | `flights` | |
+| `SEATS`, `PASSENGERS` | `seats`, `passengers` | |
+| `FREIGHT`, `MAIL` | `cargo_kg`, `mail_kg` | published in pounds; × 0.45359237 |
+
+- One row per aircraft type: rows of the same month, carrier, airport pair and class are
+  added up. Rows published as all zeros (a carrier that reported a route it did not fly)
+  are kept as zeros.
+- `passengers_paid` and `distance_flown_km` are not published (null).
+
+**Citation**: "Source: U.S. Department of Transportation, Bureau of Transportation
+Statistics, T-100 Segment (All Carriers)."
 
 ---
 
