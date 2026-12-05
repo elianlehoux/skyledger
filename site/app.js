@@ -105,9 +105,13 @@ list.addEventListener("mousedown", (e) => {
 });
 input.addEventListener("blur", () => setTimeout(() => { matches = []; renderList(); }, 100));
 
-function choose(icao) {
+let stayOnMap = false;  // a pick made in the map area keeps the map in view
+
+function choose(icao, fromMap = true) {
   matches = []; renderList(); input.value = "";
-  location.hash = icao;
+  stayOnMap = fromMap;
+  if (location.hash.slice(1) === icao) showAirport(icao, !fromMap);
+  else location.hash = icao;
 }
 
 // ---------- airport file ----------
@@ -125,7 +129,8 @@ async function showAirport(icao, scroll = true) {
   const prev = sum(last - 23, last - 12, 0);
   const flights = sum(last - 11, last, 1);
 
-  $("a-code").textContent = d.iata || d.icao;
+  flap($("a-code"), d.iata || d.icao);
+  showRoutes(d);
   $("a-name").textContent = d.name;
   $("a-place").textContent = [d.city, countryName(d.country), d.iata ? d.icao : null].filter(Boolean).join(", ");
   const who = d.source === "CO" ? t.payingPassengers : t.passengers;
@@ -144,7 +149,7 @@ async function showAirport(icao, scroll = true) {
   drawChart($("a-chart"), d);
 
   const maxR = Math.max(...d.routes.map((r) => r.pax || 0), 1);
-  $("a-routes").innerHTML = d.routes.map((r) => {
+  $("a-routes").innerHTML = d.routes.slice(0, 12).map((r) => {
     const linked = airports.some((a) => a[0] === r.icao);
     const code = esc(r.iata || r.icao);
     const label = linked ? `<button type="button" data-icao="${r.icao}" aria-label="${esc(t.open(r.name))}">${code}</button>` : `<b>${code}</b>`;
@@ -171,8 +176,106 @@ async function showAirport(icao, scroll = true) {
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-icao]");
-  if (b) location.hash = b.dataset.icao;
+  if (b) choose(b.dataset.icao, false);
 });
+
+// ---------- departure-board code ----------
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const FLAP = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function flap(el, text) {
+  el.setAttribute("aria-label", text);
+  el.innerHTML = [...text].map(() => `<span aria-hidden="true"></span>`).join("");
+  const cells = [...el.children];
+  if (reducedMotion.matches) { cells.forEach((c, i) => { c.textContent = text[i]; }); return; }
+  const start = performance.now();
+  const tick = (now) => {
+    let busy = false;
+    cells.forEach((c, i) => {
+      if (now - start > 260 + i * 140) c.textContent = text[i];
+      else { c.textContent = FLAP[Math.floor(Math.random() * FLAP.length)]; busy = true; }
+    });
+    if (busy) setTimeout(() => requestAnimationFrame(tick), 45);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ---------- map ----------
+// Equirectangular, cropped to the Americas and Europe; 10 units per degree.
+const LON0 = -130, LON1 = 46, LAT0 = 72, LAT1 = -57, K = 10;
+const MW = (LON1 - LON0) * K, MH = (LAT0 - LAT1) * K;
+const SVGNS = "http://www.w3.org/2000/svg";
+const project = (lat, lon) => [(lon - LON0) * K, (LAT0 - lat) * K];
+const inMap = (lat, lon) => lat != null && lon != null && lon >= LON0 && lon <= LON1 && lat <= LAT0 && lat >= LAT1;
+const map = $("map");
+
+function drawMap() {
+  map.setAttribute("viewBox", `0 0 ${MW} ${MH}`);
+  map.setAttribute("preserveAspectRatio", "xMaxYMid meet");
+  const grid = [];
+  for (let lon = -120; lon <= 45; lon += 15) { const [x] = project(0, lon); grid.push(`<line x1="${x}" x2="${x}" y1="0" y2="${MH}"/>`); }
+  for (let lat = -45; lat <= 60; lat += 15) { const [, y] = project(lat, 0); grid.push(`<line x1="0" x2="${MW}" y1="${y}" y2="${y}"${lat === 0 ? ' class="eq"' : ""}/>`); }
+  const max = airports[0][6];
+  const dots = airports.filter((a) => inMap(a[7], a[8]))
+    .map((a) => {
+      const [x, y] = project(a[7], a[8]);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.2 + Math.sqrt(a[6] / max) * 15).toFixed(1)}" data-icao="${a[0]}"/>`;
+    });
+  map.innerHTML = `<g class="graticule">${grid.join("")}</g><g class="arcs"></g><g class="dots">${dots.join("")}</g><g class="marks"></g>`;
+  const dotsG = map.querySelector(".dots");
+  dotsG.addEventListener("click", (e) => { const c = e.target.closest("circle"); if (c) choose(c.dataset.icao); });
+  dotsG.addEventListener("pointermove", (e) => {
+    const c = e.target.closest("circle");
+    if (!c) return;
+    const a = airports.find((x) => x[0] === c.dataset.icao);
+    tip.innerHTML = `<b>${esc(a[1] || a[0])}</b> ${esc(a[3] || a[2])}<br>${esc(t.tipPassengers(compact.format(a[6])))}`;
+    tip.hidden = false;
+    tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${e.clientY + 14}px`;
+  });
+  dotsG.addEventListener("pointerleave", () => { tip.hidden = true; });
+}
+
+function showRoutes(d) {
+  const arcs = map.querySelector(".arcs"), marks = map.querySelector(".marks");
+  if (!arcs) return;
+  map.querySelectorAll(".dots .on, .dots .to").forEach((c) => c.classList.remove("on", "to"));
+  const here = airports.find((a) => a[0] === d.icao);
+  if (!here || !inMap(here[7], here[8])) { arcs.innerHTML = ""; marks.innerHTML = ""; return; }
+  const [x0, y0] = project(here[7], here[8]);
+  const routes = d.routes.filter((r) => r.pax && inMap(r.lat, r.lon));
+  const max = Math.max(...routes.map((r) => r.pax), 1);
+  arcs.innerHTML = routes.map((r, i) => {
+    const [x1, y1] = project(r.lat, r.lon);
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+    // bow each arc to one side, more for longer routes, like a great circle drawn flat
+    const bow = Math.min(len * 0.22, 260);
+    const cx = (x0 + x1) / 2 + (dy / len) * bow * (dx > 0 ? -1 : 1);
+    const cy = (y0 + y1) / 2 - Math.abs(dx / len) * bow;
+    const w = (0.8 + Math.sqrt(r.pax / max) * 5.2).toFixed(2);
+    return `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}" pathLength="1" style="--w:${w}px;--i:${i}"/>`;
+  }).join("");
+  const codes = new Set(routes.map((r) => r.icao));
+  map.querySelectorAll(".dots circle").forEach((c) => {
+    if (c.dataset.icao === d.icao) c.classList.add("on");
+    else if (codes.has(c.dataset.icao)) c.classList.add("to");
+  });
+  // labels at a constant screen size, for the busiest destinations that have room
+  const box = map.getBoundingClientRect();
+  const u = box.width ? Math.max(MW / box.width, MH / box.height) : 2;  // map units per pixel
+  const placed = [[x0, y0]];
+  const labels = [];
+  for (const r of routes) {
+    if (labels.length === 6) break;
+    const [x, y] = project(r.lat, r.lon);
+    if (placed.some(([px, py]) => Math.abs(px - x) < 44 * u && Math.abs(py - y) < 20 * u)) continue;
+    placed.push([x, y]);
+    labels.push(`<text x="${(x + 8 * u).toFixed(1)}" y="${(y + 5 * u).toFixed(1)}" style="font-size:${(14 * u).toFixed(1)}px">${esc(r.iata || r.icao)}</text>`);
+  }
+  marks.innerHTML = `<circle class="ring" cx="${x0}" cy="${y0}" r="${(12 * u).toFixed(1)}"/>` +
+    `<text class="here" x="${(x0 + 12 * u).toFixed(1)}" y="${(y0 - 10 * u).toFixed(1)}" style="font-size:${(22 * u).toFixed(1)}px">${esc(d.iata || d.icao)}</text>${labels.join("")}`;
+  $("map-routes").textContent = t.mapRoutes(d.iata || d.icao, routes.length);
+}
 
 // ---------- chart ----------
 const tip = $("tip");
@@ -250,7 +353,7 @@ function drawChart(el, d) {
 let resizeTimer;
 addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (current) drawChart($("a-chart"), current); }, 150);
+  resizeTimer = setTimeout(() => { if (current) { drawChart($("a-chart"), current); showRoutes(current); } }, 150);
 });
 
 function niceStep(raw) {
@@ -327,13 +430,19 @@ async function start() {
   $("generated").textContent = t.built(built);
   renderCountries();
   renderSources();
+  drawMap();
   const fromHash = () => {
     const h = decodeURIComponent(location.hash.slice(1)).toUpperCase();
     const a = airports.find((x) => x[0] === h || x[1] === h);
-    if (a) showAirport(a[0]);
+    if (a) showAirport(a[0], !stayOnMap);
+    stayOnMap = false;
   };
   addEventListener("hashchange", fromHash);
-  if (location.hash.length > 1) fromHash();
-  else showAirport(airports[0][0], false);
+  if (location.hash.length > 1 && airports.some((x) => [x[0], x[1]].includes(location.hash.slice(1).toUpperCase()))) fromHash();
+  else {
+    // open on the busiest airport of the reader's part of the map
+    const near = { en: ["US", "EU"], es: ["CO", "AR", "CL"], pt: ["BR"] }[lang];
+    showAirport((airports.find((a) => near.includes(a[5])) || airports[0])[0], false);
+  }
 }
 start();

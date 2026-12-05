@@ -31,7 +31,7 @@ from skyledger.sources import EU_COVERED_ISO, REGISTRY
 ROOT = Path(__file__).resolve().parents[1]
 FIRST_YEAR = 2010  # monthly series start
 MIN_PASSENGERS = 20_000  # an airport gets a page from this many passengers in 12 months
-TOP_ROUTES, TOP_AIRLINES, TOP_AIRPORTS = 12, 10, 10
+TOP_ROUTES, TOP_AIRLINES, TOP_AIRPORTS = 30, 10, 10  # routes: the list shows 12, the map 30
 NAMES = {
     "BR": "Brazil", "AR": "Argentina", "CL": "Chile", "CO": "Colombia",
     "US": "United States", "EU": "Europe",
@@ -106,7 +106,10 @@ def sources(today: date) -> list[dict[str, Any]]:
 
 def airport_sources() -> pl.DataFrame:
     """Each airport with an ICAO code in a covered country, and the source to read it from."""
-    airports = q("SELECT icao, iata, name, city, country FROM airports WHERE icao IS NOT NULL")
+    airports = q(
+        "SELECT icao, iata, name, city, country, latitude, longitude FROM airports "
+        "WHERE icao IS NOT NULL"
+    )
     eu = list(EU_COVERED_ISO)
     own = [c for c in REGISTRY if c != "EU"]
     return airports.with_columns(
@@ -138,6 +141,11 @@ def ends(airports: pl.DataFrame) -> None:
                r.* EXCLUDE (origin_icao, destination_icao)
         FROM r JOIN site_airports a ON a.icao = r.destination_icao AND a.source = r.source_country
     """)
+
+
+def coord(value: float | None) -> float | None:
+    """Two decimals (about 1 km) are plenty for a map."""
+    return None if value is None else round(value, 2)
 
 
 def last_months() -> dict[str, int]:
@@ -174,7 +182,7 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
     ends(airports)
     last = last_months()
     last_df = pl.DataFrame({"source": list(last), "last": list(last.values())})
-    names = airports.select("icao", "iata", "name", "city", "country")
+    names = airports.select("icao", "iata", "name", "city", "country", "latitude", "longitude")
 
     # monthly totals per airport, then the 12 months up to its source's latest month
     monthly = q("""
@@ -204,7 +212,10 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
         FROM site_ends e JOIN last_df l ON l.source = e.source_country
         WHERE {window} AND e.airline IS NOT NULL AND e.airline <> '' GROUP BY ALL
     """)
-    all_names = q("SELECT icao, iata, name, city, country FROM airports WHERE icao IS NOT NULL")
+    all_names = q(
+        "SELECT icao, iata, name, city, country, latitude, longitude FROM airports "
+        "WHERE icao IS NOT NULL"
+    )
 
     if out.exists():
         shutil.rmtree(out)
@@ -213,7 +224,8 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
     kept = set(index["airport"])
     routes = routes.filter(pl.col("airport").is_in(kept)).join(
         all_names.rename({"icao": "other", "name": "other_name", "iata": "other_iata",
-                          "city": "other_city", "country": "other_country"}),
+                          "city": "other_city", "country": "other_country",
+                          "latitude": "other_lat", "longitude": "other_lon"}),
         on="other", how="left",
     )  # fmt: skip
     routes_by = {
@@ -242,7 +254,8 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
             "routes": [
                 {"icao": r["other"], "iata": r["other_iata"], "name": r["other_name"],
                  "city": r["other_city"], "country": r["other_country"],
-                 "pax": r["pax"], "flights": r["flights"]}
+                 "pax": r["pax"], "flights": r["flights"],
+                 "lat": coord(r["other_lat"]), "lon": coord(r["other_lon"])}
                 for r in routes_by.get(icao, pl.DataFrame()).to_dicts()
             ],
             "airlines": [
@@ -253,7 +266,17 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
         (out / "airports" / f"{icao}.json").write_text(json.dumps(doc, separators=(",", ":")))
 
     search = [
-        [r["airport"], r["iata"], r["name"], r["city"], r["country"], r["source"], r["pax12"]]
+        [
+            r["airport"],
+            r["iata"],
+            r["name"],
+            r["city"],
+            r["country"],
+            r["source"],
+            r["pax12"],
+            coord(r["latitude"]),
+            coord(r["longitude"]),
+        ]
         for r in index.to_dicts()
     ]
     (out / "airports.json").write_text(

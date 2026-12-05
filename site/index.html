@@ -28,18 +28,25 @@
   <div class="langs" role="group" aria-label="Language" data-i18n-attr="aria-label:language" id="langs"></div>
 </header>
 
-<main>
-  <section class="finder" aria-labelledby="finder-title">
-    <h1 id="finder-title" data-i18n="h1">Look up an airport's official traffic</h1>
-    <p class="lede" id="lede" data-i18n="ledeStatic">Passengers, routes and airlines from the statistics that each country's aviation authority publishes.</p>
-    <div class="combo">
-      <label for="q" class="visually-hidden" data-i18n="searchLabel">Airport code, city or name</label>
-      <input id="q" type="search" autocomplete="off" spellcheck="false"
-             placeholder="EZE, Atlanta, Guarulhos…" data-i18n-attr="placeholder:placeholder"
-             role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
-      <ul id="results" role="listbox" hidden></ul>
+<section class="hero" aria-labelledby="finder-title">
+  <svg class="map" id="map" role="img" aria-label="Map of the airports covered" data-i18n-attr="aria-label:mapLabel"></svg>
+  <div class="hero-inner">
+    <div class="finder">
+      <h1 id="finder-title" data-i18n="h1">Look up an airport's official traffic</h1>
+      <p class="lede" id="lede" data-i18n="ledeStatic">Passengers, routes and airlines from the statistics that each country's aviation authority publishes.</p>
+      <div class="combo">
+        <label for="q" class="visually-hidden" data-i18n="searchLabel">Airport code, city or name</label>
+        <input id="q" type="search" autocomplete="off" spellcheck="false"
+               placeholder="EZE, Atlanta, Guarulhos…" data-i18n-attr="placeholder:placeholder"
+               role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <ul id="results" role="listbox" hidden></ul>
+      </div>
+      <p class="map-key"><span data-i18n="mapKey">Each dot is an airport, sized by its passengers over the last 12 months. Pick one to see its routes.</span> <span id="map-routes"></span></p>
     </div>
-  </section>
+  </div>
+</section>
+
+<main>
 
   <article class="airport" id="airport" aria-live="polite" hidden>
     <div class="plate">

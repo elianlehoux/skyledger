@@ -12,6 +12,13 @@
   --rule: #c9d4d8;
   --up: #2f6b3a;
   --down: #9a3b1e;
+  /* the night band: a departures hall after dark, runway-light amber */
+  --night: #0b1626;
+  --night-2: #13243b;
+  --night-ink: #e9eef4;
+  --night-ink-2: #9fb0c3;
+  --amber: #f4b740;
+  --arc: #ff6fae;
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --text: "Atkinson Hyperlegible", system-ui, sans-serif;
   --step--1: 0.875rem;
@@ -57,39 +64,83 @@ h2 { font-size: var(--step-3); }
 h3 { font-size: var(--step-1); letter-spacing: 0.01em; }
 p { margin: 0; }
 
-.bar, main, .foot { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
+.bar, main, .foot, .hero-inner { width: min(1100px, 100% - 2.5rem); margin-inline: auto; }
 
 /* header */
 .bar {
   display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  flex-wrap: wrap; padding: 1.25rem 0 0.5rem;
+  flex-wrap: wrap; padding: 1.25rem 0 0.75rem; position: relative; z-index: 3;
+  /* full-bleed night behind a centred bar */
+  background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax);
 }
 .wordmark {
-  font: 700 var(--step-2)/1 var(--display); color: var(--ink); text-decoration: none;
+  font: 700 var(--step-2)/1 var(--display); color: var(--night-ink); text-decoration: none;
 }
-.wordmark span { color: var(--magenta); }
+.wordmark span { color: var(--amber); }
 .bar nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
-.bar nav a { color: var(--ink-2); text-decoration: none; }
-.bar nav a:hover { color: var(--magenta); text-decoration: underline; }
+.bar nav a { color: var(--night-ink-2); text-decoration: none; }
+.bar nav a:hover { color: var(--amber); text-decoration: underline; }
 .langs { display: flex; gap: 0.15rem; font: 600 var(--step-0) var(--display); }
 .langs a {
-  color: var(--ink-2); text-decoration: none; padding: 0.1rem 0.4rem; border-radius: 3px;
+  color: var(--night-ink-2); text-decoration: none; padding: 0.1rem 0.4rem; border-radius: 3px;
   letter-spacing: 0.04em;
 }
-.langs a:hover { color: var(--magenta); }
-.langs a[aria-current] { color: var(--paper); background: var(--ink); }
+.langs a:hover { color: var(--amber); }
+.langs a[aria-current] { color: var(--night); background: var(--amber); }
 
-/* finder */
-.finder { padding: 3.5rem 0 2rem; max-width: 46rem; }
-.finder h1 { font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 700; }
-.lede { margin-top: 0.75rem; color: var(--ink-2); font-size: var(--step-1); max-width: 38rem; }
+/* hero: every covered airport, plotted from its coordinates, on the night band */
+.hero {
+  position: relative; background: var(--night); color: var(--night-ink);
+  height: clamp(560px, 78vh, 820px); overflow: hidden; isolation: isolate;
+}
+.map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+/* keeps the text readable where it lies over the map */
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, var(--night) 0, rgb(11 22 38 / 0.82) calc(50% - 250px),
+    rgb(11 22 38 / 0) calc(50% - 40px));
+}
+.map .graticule line { stroke: var(--night-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map .graticule .eq { stroke: #1d3352; stroke-dasharray: 4 6; }
+.map .dots circle {
+  fill: var(--amber); fill-opacity: 0.55; stroke: var(--night); stroke-width: 1;
+  vector-effect: non-scaling-stroke; cursor: pointer; transition: fill-opacity 160ms;
+}
+.map .dots circle:hover { fill-opacity: 1; }
+.map .dots circle.to { fill-opacity: 0.95; }
+.map .dots circle.on { fill: var(--arc); fill-opacity: 1; }
+.map .arcs path {
+  fill: none; stroke: var(--arc); stroke-width: var(--w); stroke-linecap: round;
+  vector-effect: non-scaling-stroke; opacity: 0.8; mix-blend-mode: screen;
+  stroke-dasharray: 1; stroke-dashoffset: 0;
+}
+.map .marks .ring {
+  fill: none; stroke: var(--arc); stroke-width: 2; vector-effect: non-scaling-stroke;
+}
+.map .marks text {
+  fill: var(--night-ink); font-family: var(--display); font-weight: 600; letter-spacing: 0.03em;
+  paint-order: stroke; stroke: var(--night); stroke-width: 4px; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; pointer-events: none;
+}
+.map .marks text.here { fill: var(--arc); font-weight: 700; }
+.hero-inner { position: relative; z-index: 1; height: 100%; display: flex; align-items: flex-end; pointer-events: none; }
+.finder { padding: 2rem 0 3rem; max-width: 30rem; pointer-events: auto; }
+.finder h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.4rem); font-weight: 700; line-height: 0.95;
+  letter-spacing: -0.01em; text-wrap: balance;
+}
+.lede { margin-top: 0.9rem; color: var(--night-ink-2); font-size: var(--step-1); max-width: 30rem; }
+.map-key { margin-top: 1rem; color: var(--night-ink-2); font-size: var(--step--1); max-width: 28rem; }
+#map-routes { color: var(--night-ink); }
 .combo { position: relative; margin-top: 1.75rem; }
 .combo input {
   width: 100%; padding: 0.7rem 1rem; font: 600 var(--step-2) var(--display);
-  color: var(--ink); background: var(--panel);
-  border: 2px solid var(--ink); border-radius: 4px;
+  color: #15243b; background: #fbfcfc;
+  border: 2px solid var(--amber); border-radius: 4px;
+  box-shadow: 0 0 0 6px rgb(244 183 64 / 0.12);
 }
-.combo input::placeholder { color: var(--ink-2); font-weight: 500; }
+.combo input:focus-visible { outline: none; box-shadow: 0 0 0 6px rgb(244 183 64 / 0.35); }
+.combo input::placeholder { color: #4a5a6e; }
 .combo ul {
   position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px);
   margin: 0; padding: 0.25rem 0; list-style: none; background: var(--panel);
@@ -107,9 +158,19 @@ p { margin: 0; }
 /* airport file */
 .airport { padding: 1.5rem 0 3rem; border-top: 2px solid var(--ink); }
 .plate { display: flex; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; }
+/* the airport code as a split-flap departure board */
 .code {
-  font: 700 var(--step-4)/0.82 var(--display); color: var(--magenta);
-  letter-spacing: -0.01em; margin: 0;
+  display: flex; gap: 0.06em; margin: 0;
+  font: 700 var(--step-4)/1 var(--display); color: var(--amber);
+}
+.code span {
+  position: relative; display: inline-block; min-width: 0.62em; text-align: center;
+  padding: 0.04em 0.06em 0; background: var(--night); border-radius: 0.07em;
+  box-shadow: inset 0 -0.03em 0 rgb(0 0 0 / 0.35);
+}
+.code span::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 0.025em;
+  background: rgb(0 0 0 / 0.55);
 }
 .plate-text { padding-bottom: 0.4rem; max-width: 34rem; }
 .plate-text h2 { font-size: var(--step-2); }
@@ -215,11 +276,19 @@ pre {
 
 @media (max-width: 720px) {
   .bar nav { order: 3; flex-basis: 100%; }
+  .hero { height: auto; display: flex; flex-direction: column; }
+  .map { position: relative; height: auto; aspect-ratio: 176 / 129; z-index: 0; }
+  .hero::before { display: none; }
+  .hero-inner { display: block; height: auto; }
+  .finder { padding: 0.5rem 0 2.5rem; }
   .lists { grid-template-columns: 1fr; }
   .finder { padding-top: 2rem; }
   .plate { gap: 0.5rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .code { animation: land 420ms cubic-bezier(.2,.7,.2,1); }
-  @keyframes land { from { opacity: 0; transform: translateY(0.15em); } }
+  /* the one orchestrated moment: a picked airport's routes draw out from it */
+  .map .arcs path { animation: fly 900ms cubic-bezier(.3,.6,.2,1) both; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes fly { from { stroke-dashoffset: 1; } }
+  .map .marks .ring { animation: ping 1.6s ease-out 2; transform-box: fill-box; transform-origin: center; }
+  @keyframes ping { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
 }
