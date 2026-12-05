@@ -518,9 +518,12 @@ Additional rules found while checking keys against real data:
   - The WFS layer (`ide.transporte.gob.ar`) has 9 features whose coordinates lost their
     decimal point (e.g. `-34315`). Out-of-range coordinates become null; they are not guessed.
   - The geoserver sends an incomplete TLS chain: the leaf certificate without the Let's
-    Encrypt `YR2` intermediate. macOS clients fill the gap themselves, but Python/OpenSSL
-    and Linux CI reject it. TLS verification stays on.
-  - Fallback: the same catalog as a CSV on datos.transporte.gob.ar ("Lista de Aeropuertos",
+    Encrypt `YR2` intermediate. Like a browser, skyledger's HTTP client then fetches the
+    missing intermediates from the address the certificate names (Authority Information
+    Access: `YR2`, then `Root YR`, cross-signed by ISRG Root X1) and retries, once per
+    server. The chain must still end at a root of the local store; a self-signed
+    certificate from the network is never trusted. TLS verification stays on.
+  - Fallback, if that fails too: the same catalog as a CSV on datos.transporte.gob.ar ("Lista de Aeropuertos",
     `aeropuertos_detalle.csv`, CC-BY-4.0, last updated 2022-06, 693 aerodromes). That file
     publishes `latitud` and `longitud` swapped. The parser checks which column holds
     Argentine latitudes (-21 to -56) rather than assuming.

@@ -21,6 +21,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "certifi>=2024.2",
+    "cryptography>=42",
     "duckdb>=1.1",
     "httpx>=0.27",
     "mcp>=2.3,<3",

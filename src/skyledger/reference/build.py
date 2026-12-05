@@ -28,7 +28,7 @@ AR_AERODROMES_URL = (
     "&outputFormat=application%2Fjson"
 )
 # Same catalog as a 2022 CSV on the CKAN portal. Fallback for when the geoserver cannot be
-# reached: it serves an incomplete TLS chain, which most non-macOS clients reject.
+# reached (it serves an incomplete TLS chain, which HttpClient completes when it can).
 AR_AERODROMES_CSV_URL = (
     "https://datos.transporte.gob.ar/dataset/62b3fe5f-ffe6-4d8f-9d59-bfabe75d1ee8/resource/"
     "eb54e49e-9a5a-4614-91f4-526c650d0105/download/aeropuertos_detalle.csv"
