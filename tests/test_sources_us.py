@@ -158,3 +158,21 @@ def test_broken_form_is_a_format_change() -> None:
             '<html><select name="cboYear"><option value="2026">2026</option></select>'
             "Latest Available Data: August 2026</html>"
         )
+
+
+def test_rows_without_a_carrier_are_kept_with_an_empty_code(
+    tmp_path: Path, http: HttpClient, reference: Reference
+) -> None:
+    # BTS publishes some flights (charter and cargo, mostly 1990s) with no carrier at all
+    with zipfile.ZipFile(FIX / "T_T100_SEGMENT_ALL_CARRIER_2025.zip") as z:
+        raw = pl.read_csv(z.read(z.namelist()[0]), infer_schema=False)
+    blank = raw.head(1).with_columns(
+        pl.lit(None, pl.String).alias(c) for c in ("UNIQUE_CARRIER", "UNIQUE_CARRIER_NAME")
+    )
+    buf = io.BytesIO()
+    pl.concat([raw, blank]).write_csv(buf)
+    path = tmp_path / "t.zip"
+    path.write_bytes(zipped(buf.getvalue().decode()))
+    out = routes(http, reference, 2025, path).filter(pl.col("airline_source") == "")
+    assert len(out) == 1
+    assert out.select("airline_icao", "airline_iata", "airline_name").rows() == [(None, None, None)]

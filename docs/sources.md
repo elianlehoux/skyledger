@@ -425,7 +425,7 @@ contents into `REPORTING` in `eu_eurostat.py`; an update logs a warning if they 
 
 | Source column | skyledger | Notes |
 |---|---|---|
-| `UNIQUE_CARRIER`, `UNIQUE_CARRIER_NAME` | `airline_source`, resolved through `airline_aliases.csv` | BTS uses IATA codes and adds `(1)`, `(2)` to a code that was reused (`PA (1)` is the old Pan Am); the 209 carriers that make up 99.5 % of passengers and most cargo are mapped (checked against Wikidata, four against Wikipedia); `airline_name` falls back to BTS's name |
+| `UNIQUE_CARRIER`, `UNIQUE_CARRIER_NAME` | `airline_source`, resolved through `airline_aliases.csv` | BTS uses IATA codes and adds `(1)`, `(2)` to a code that was reused (`PA (1)` is the old Pan Am); the 209 carriers that make up 99.5 % of passengers and most cargo are mapped (checked against Wikidata, four against Wikipedia); `airline_name` falls back to BTS's name; a few rows published with no carrier at all (charter and cargo flights, mostly 1990s) keep `airline_source` `""` and null `airline_*` |
 | `ORIGIN`, `DEST` | `origin_source`, `destination_source`, resolved by IATA | |
 | `ORIGIN_COUNTRY`, `DEST_COUNTRY` | `market` | domestic when both are `US`; Puerto Rico and other territories are `US` |
 | `CLASS` | `service`, `service_raw` | BTS lookup table `L_SERVICE_CLASS`: `A`, `C`, `E`, `F` (scheduled passenger/cargo), `G` (scheduled all cargo), `K` → scheduled; `L`, `N`, `P`, `Q` (non-scheduled other than charter, seen in 1990), `R`, `V` → non_scheduled; `H` (humane reason, non-revenue) → non_revenue; `Z` (all service) → other |

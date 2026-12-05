@@ -203,7 +203,9 @@ class UnitedStatesBTS(Source):
                     key, [f"column {column!r} has non-numeric values {bad.unique()[:5].to_list()}"]
                 )
             numbers[column] = value
-        df = df.with_columns(**numbers)
+        # a few rows (charter and cargo flights, mostly 1990s) carry no carrier at all; they
+        # are kept with an empty code, like a source that publishes no airline
+        df = df.with_columns(**numbers, UNIQUE_CARRIER=pl.col("UNIQUE_CARRIER").fill_null(""))
         group = ["MONTH", "UNIQUE_CARRIER", "ORIGIN", "DEST", "CLASS", "service"]
         out = df.group_by(group, maintain_order=True).agg(
             pl.col("UNIQUE_CARRIER_NAME").first(),
