@@ -16,7 +16,7 @@ import argparse
 import json
 import shutil
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ import duckdb
 import polars as pl
 
 import skyledger as sky
+from skyledger.checks import freshness
 from skyledger.query import Database
 from skyledger.sources import EU_COVERED_ISO, REGISTRY
 
@@ -84,8 +85,9 @@ def coverage() -> dict[str, dict[str, str]]:
     }
 
 
-def sources() -> list[dict[str, Any]]:
+def sources(today: date) -> list[dict[str, Any]]:
     cov = coverage()
+    fresh = freshness({d: c["last"] for d, c in cov.items()}, today)
     out = []
     for country, cls in REGISTRY.items():
         for info in cls.datasets:
@@ -96,6 +98,8 @@ def sources() -> list[dict[str, Any]]:
                 "publisher": cls.name, "dataset": info.id, "title": info.title,
                 "license": info.license, "attribution": info.attribution,
                 "landing_page": info.landing_page, **cov[info.id],
+                "months_behind": fresh[info.id]["months_behind"],
+                "usual_lag": info.lag_months, "stale": fresh[info.id]["stale"],
             })  # fmt: skip
     return out
 
@@ -149,6 +153,18 @@ def route(r: dict[str, Any], lookup: dict[str, dict[str, Any]]) -> dict[str, Any
         "a": r["a"], "b": r["b"], "pax": r["pax"], "a_iata": a.get("iata"),
         "b_iata": b.get("iata"), "a_city": a.get("city"), "b_city": b.get("city"),
     }  # fmt: skip
+
+
+def badge(listed: list[dict[str, Any]]) -> dict[str, Any]:
+    """A shields.io endpoint badge: how many datasets are on their usual schedule."""
+    late = [s["dataset"] for s in listed if s["stale"]]
+    on_time = len(listed) - len(late)
+    return {
+        "schemaVersion": 1,
+        "label": "data",
+        "message": f"{on_time}/{len(listed)} sources on schedule",
+        "color": "brightgreen" if not late else "orange",
+    }
 
 
 def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSENGERS) -> None:
@@ -279,12 +295,14 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
             ],
         })  # fmt: skip
 
+    listed = sources(datetime.now(UTC).date())
     summary = {
         "generated": generated,
         "airports": len(search),
-        "sources": sources(),
+        "sources": listed,
         "countries": countries,
     }
+    (out / "freshness.json").write_text(json.dumps(badge(listed)))
     (out / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
     )

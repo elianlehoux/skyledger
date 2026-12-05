@@ -123,6 +123,7 @@ class UnitedStatesBTS(Source):
             license="Public domain (U.S. Government work)",
             attribution="Source: U.S. Department of Transportation, Bureau of Transportation "
             "Statistics, T-100 Segment (All Carriers).",
+            lag_months=4,
         ),
     )
 

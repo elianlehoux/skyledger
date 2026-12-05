@@ -98,6 +98,7 @@ class ColombiaAerocivil(Source):
             license="CC-BY-SA-4.0",
             attribution="Fuente: Unidad Administrativa Especial de Aeronáutica Civil "
             "(Aerocivil), Colombia — Tráfico por Equipo, datos.gov.co, licencia CC BY-SA 4.0.",
+            lag_months=3,
         ),
     )
 

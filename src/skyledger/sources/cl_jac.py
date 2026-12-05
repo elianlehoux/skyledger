@@ -71,6 +71,7 @@ class ChileJAC(Source):
             license="CC0-1.0",
             attribution="Fuente: Junta de Aeronáutica Civil (JAC), Chile — Tráfico Aéreo, "
             "datos.gob.cl, licencia CC0.",
+            lag_months=2,
         ),
     )
 

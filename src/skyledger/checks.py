@@ -24,6 +24,7 @@ from skyledger.config import Settings
 from skyledger.http import sha256_file
 from skyledger.reference import Reference
 from skyledger.schema import TABLES
+from skyledger.sources import REGISTRY
 from skyledger.storage import Manifest
 
 DATA_TABLES = ("route_monthly", "flights", "movements")
@@ -33,6 +34,8 @@ DUPLICATE_ERROR_SHARE = 0.001
 OVER_SEATS_WARNING_SHARE = 0.01
 #: The newest month is flagged when its flights fall below this share of the recent median.
 DROP_WARNING_RATIO = 0.5
+#: Months a dataset may fall behind its usual publication lag before it is flagged stale.
+FRESHNESS_GRACE = 2
 
 Level = Literal["error", "warning"]
 
@@ -52,6 +55,7 @@ class CheckReport:
     findings: list[Finding] = field(default_factory=list)
     rows: dict[str, int] = field(default_factory=dict)
     periods: dict[str, dict[str, str]] = field(default_factory=dict)
+    freshness: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def add(self, level: Level, check: str, message: str) -> None:
         self.findings.append(Finding(level, check, message))
@@ -75,6 +79,7 @@ class CheckReport:
             "warnings": [str(f) for f in self.warnings],
             "rows": self.rows,
             "periods": self.periods,
+            "freshness": self.freshness,
         }
 
 
@@ -112,6 +117,7 @@ def check_data(settings: Settings, *, today: date | None = None) -> CheckReport:
             report.rows[table] = _scalar(con, f"SELECT count(*) FROM {table}")
             _check_keys(con, table, report)
         _check_periods(manifest, today, report)
+        _check_freshness(today, report)
         if "route_monthly" in present:
             _check_route_figures(con, report)
     finally:
@@ -218,6 +224,43 @@ def _check_periods(manifest: Manifest, today: date, report: CheckReport) -> None
                 "periods",
                 f"{dataset}: {len(missing)} month(s) missing between {_label(first)} and "
                 f"{_label(last)}, first {_label(missing[0])}",
+            )
+
+
+def usual_lags() -> dict[str, int]:
+    """Each dataset's usual publication lag in months, from its source's declaration."""
+    return {d.id: d.lag_months for source in REGISTRY.values() for d in source.datasets}
+
+
+def freshness(latest: dict[str, str], today: date) -> dict[str, dict[str, Any]]:
+    """For each dataset's newest month ("YYYY-MM"): how far behind the current month it
+    is, its usual lag, and whether it is stale (behind by more than lag + grace)."""
+    current = _month_key(today.year, today.month)
+    lags = usual_lags()
+    out: dict[str, dict[str, Any]] = {}
+    for dataset, label in sorted(latest.items()):
+        if dataset not in lags:
+            continue
+        year, month = label.split("-")
+        behind = current - _month_key(int(year), int(month))
+        out[dataset] = {
+            "latest": label,
+            "months_behind": behind,
+            "usual_lag": lags[dataset],
+            "stale": behind > lags[dataset] + FRESHNESS_GRACE,
+        }
+    return out
+
+
+def _check_freshness(today: date, report: CheckReport) -> None:
+    report.freshness = freshness({d: p["to"] for d, p in report.periods.items()}, today)
+    for dataset, f in report.freshness.items():
+        if f["stale"]:
+            report.add(
+                "warning",
+                "freshness",
+                f"{dataset}: newest month is {f['latest']}, {f['months_behind']} months back; "
+                f"it is usually {f['usual_lag']} (has the publisher stopped, or moved the file?)",
             )
 
 

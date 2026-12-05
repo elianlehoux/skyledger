@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 
 from skyledger import cli
-from skyledger.checks import CheckReport, _check_route_figures, check_data
+from skyledger.checks import CheckReport, _check_route_figures, check_data, freshness, usual_lags
 from skyledger.config import Settings
 from skyledger.http import sha256_file
 from skyledger.storage import Manifest
@@ -143,3 +143,31 @@ def test_cli_check(built: Settings, folder: Settings, tmp_path: Path,
     assert cli.main(["--data-dir", str(folder.data_dir), "check"]) == 1
     captured = capsys.readouterr()
     assert "FAILED: 1 error(s)" in captured.out and "is missing" in captured.err
+
+
+def test_every_dataset_declares_its_lag() -> None:
+    lags = usual_lags()
+    assert lags["br_anac_vra"] == 2 and lags["eu_eurostat_routes"] == 24
+    assert all(0 < lag <= 36 for lag in lags.values())
+
+
+def test_freshness_flags_a_dataset_well_past_its_usual_lag() -> None:
+    got = freshness(
+        {"br_anac_vra": "2026-10", "cl_jac_traffic": "2026-07", "eu_eurostat_routes": "2024-12",
+         "retired_dataset": "2001-01"},
+        date(2026, 12, 15),
+    )  # fmt: skip
+    assert got["br_anac_vra"] == {
+        "latest": "2026-10", "months_behind": 2, "usual_lag": 2, "stale": False
+    }  # fmt: skip
+    assert got["cl_jac_traffic"]["months_behind"] == 5 and got["cl_jac_traffic"]["stale"]
+    assert not got["eu_eurostat_routes"]["stale"]  # 24 months is usual for Eurostat
+    assert "retired_dataset" not in got
+
+
+def test_stale_datasets_are_warnings(built: Settings) -> None:
+    report = check_data(built, today=date(2027, 6, 1))
+    assert report.ok
+    warnings = messages(report, "warning")
+    assert any(m.startswith("freshness: br_anac_vra: newest month is 2026-10") for m in warnings)
+    assert report.to_dict()["freshness"]["br_anac_vra"]["stale"]

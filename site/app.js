@@ -275,7 +275,7 @@ function renderCountries() {
 function renderSources() {
   $("source-rows").innerHTML = summary.sources.map((s) => `
     <tr><td><a href="${esc(s.landing_page)}">${esc(s.title)}</a><small>${esc(s.publisher)} · ${esc(s.country_name)}</small></td>
-    <td class="months">${monthLabel(fromLabel(s.first))} – ${monthLabel(fromLabel(s.last))}</td>
+    <td class="months">${monthLabel(fromLabel(s.first))} – ${monthLabel(fromLabel(s.last))}${s.stale ? `<small class="late">Later than usual: the newest month is ${s.months_behind} months back, usually ${s.usual_lag}</small>` : ""}</td>
     <td>${esc(s.license)}</td></tr>`).join("");
 }
 

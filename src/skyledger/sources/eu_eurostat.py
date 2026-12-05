@@ -107,6 +107,7 @@ class EurostatRoutes(Source):
             license="CC-BY-4.0",
             attribution="Source: Eurostat, air passenger transport routes (avia_par_*), "
             "licence CC BY 4.0.",
+            lag_months=24,
         ),
     )
 

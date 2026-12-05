@@ -19,7 +19,12 @@ Every day at 06:17 UTC, or by hand from the Actions tab (**Run workflow**):
    - `SHA256SUMS` and `manifest.json`;
    - notes listing coverage, licenses, attribution, what changed and any check warnings.
    A second release on the same day gets a suffix (`data-2026.12.04.2`).
-5. If a source or the check failed, it opens an issue labelled `data-update`, or comments
+5. If a dataset's newest month is further behind than usual (its `lag_months` plus two
+   months; `skyledger check` reports it as a `freshness` warning), it opens an issue
+   labelled `data-stale`, and closes it once every source has caught up. This does not
+   fail the run: the publisher may just be late. The site shows the same state in its
+   sources table and in the `data` badge of the README (`site/data/freshness.json`).
+6. If a source or the check failed, it opens an issue labelled `data-update`, or comments
    on the open one, and the run fails. The reports are kept as the run's `update-reports`
    artifact.
 

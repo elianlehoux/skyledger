@@ -4,7 +4,9 @@
 # 1. Start from the newest data-* release, so only new or changed source files are fetched.
 # 2. Update every source. A failing source keeps its last good data; the others go on.
 # 3. Check the whole folder, then publish a data-YYYY.MM.DD release if any file changed.
-# 4. If a source or the check failed, open (or comment on) an issue and exit non-zero.
+# 4. If a source has fallen behind its usual publication lag, open an issue (closed again
+#    once it catches up); this does not fail the run.
+# 5. If a source or the check failed, open (or comment on) an issue and exit non-zero.
 #
 # Environment: SKYLEDGER_DATA_DIR, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL and
 # GITHUB_RUN_ID (set by Actions); MIN_YEAR (optional, digits only); SKIP_PREBUILT=1 to
@@ -73,6 +75,33 @@ if [[ "$check_ok" == true ]]; then
 else
   echo "::error::The data check failed; nothing was published."
 fi
+
+log "Report sources later than usual"
+STALE_LABEL=data-stale
+if [[ -f "$WORK/check.json" ]]; then
+  stale=$(jq -r '.warnings[] | select(startswith("WARNING freshness: ")) | sub("^WARNING freshness: "; "- ")' "$WORK/check.json")
+  stale_issue=$(gh issue list --label "$STALE_LABEL" --state open --limit 1 --json number --jq '.[0].number' 2>/dev/null || true)
+  if [[ -n "$stale" && -z "$stale_issue" ]]; then
+    {
+      echo "These sources have not published a new month for longer than usual:"
+      echo
+      echo "$stale"
+      echo
+      echo "Check the publisher's page (linked in docs/sources.md): the data may have moved,"
+      echo "or the publisher may simply be late. This issue closes itself once they catch up."
+    } > "$WORK/stale.md"
+    gh label create "$STALE_LABEL" --color fbca04 --description "A source is later than usual" \
+      --force > /dev/null
+    gh issue create --title "A data source is later than usual" --label "$STALE_LABEL" \
+      --body-file "$WORK/stale.md"
+    echo "::warning::Some sources are later than usual; opened an issue"
+  elif [[ -z "$stale" && -n "$stale_issue" ]]; then
+    gh issue close "$stale_issue" --comment "Every source is back on its usual schedule."
+  elif [[ -n "$stale" ]]; then
+    echo "::warning::Some sources are later than usual (issue #$stale_issue)"
+  fi
+fi
+endlog
 
 if [[ "$update_ok" == true && "$check_ok" == true ]]; then
   exit 0

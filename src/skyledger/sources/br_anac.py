@@ -116,6 +116,7 @@ class BrazilANAC(Source):
             license="CC-BY",
             attribution="Fonte: Agência Nacional de Aviação Civil (ANAC) — Dados Estatísticos "
             "do Transporte Aéreo, licença CC-BY.",
+            lag_months=2,
         ),
         DatasetInfo(
             id="br_anac_vra",
@@ -125,6 +126,7 @@ class BrazilANAC(Source):
             license="CC-BY",
             attribution="Fonte: Agência Nacional de Aviação Civil (ANAC) — Voo Regular Ativo "
             "(VRA), licença CC-BY.",
+            lag_months=2,
         ),
     )
 

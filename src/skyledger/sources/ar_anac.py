@@ -82,6 +82,7 @@ class ArgentinaANAC(Source):
             license="CC-BY-4.0",
             attribution="Fuente: Administración Nacional de Aviación Civil (ANAC) vía "
             "Secretaría de Transporte (datos.transporte.gob.ar), licencia CC-BY 4.0.",
+            lag_months=2,
         ),
     )
 

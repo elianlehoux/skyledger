@@ -99,6 +99,10 @@ class DatasetInfo:
     landing_page: str
     license: str
     attribution: str
+    #: how many months behind the current month the newest published month usually is
+    #: (2: in December, data up to October); ``skyledger check`` warns when a dataset
+    #: falls further behind than this plus ``checks.FRESHNESS_GRACE``
+    lag_months: int
 
 
 @dataclass(slots=True)

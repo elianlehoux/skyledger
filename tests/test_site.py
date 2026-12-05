@@ -29,6 +29,10 @@ def test_site_data_is_written_for_every_country(built: Settings, tmp_path: Path)
     countries = {c["source"] for c in summary["countries"]}
     assert countries == {"BR", "AR", "CL", "CO", "EU", "US"}
     assert {s["dataset"] for s in summary["sources"]} >= {"us_bts_t100", "eu_eurostat_routes"}
+    assert all(isinstance(s["stale"], bool) and s["usual_lag"] > 0 for s in summary["sources"])
+    badge = json.loads((out / "freshness.json").read_text())
+    assert badge["schemaVersion"] == 1
+    assert badge["message"].endswith(f"/{len(summary['sources'])} sources on schedule")
     index = json.loads((out / "airports.json").read_text())
     assert summary["airports"] == len(index) > 0
     for icao, *_rest in index:

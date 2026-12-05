@@ -7,6 +7,7 @@ Python, SQL and AI assistants.**
 
 [![CI](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml/badge.svg)](https://github.com/elianlehoux/skyledger/actions/workflows/ci.yml)
 [![Data](https://github.com/elianlehoux/skyledger/actions/workflows/update-data.yml/badge.svg)](https://github.com/elianlehoux/skyledger/releases)
+[![Data freshness](https://img.shields.io/endpoint?url=https%3A%2F%2Felianlehoux.github.io%2Fskyledger%2Fdata%2Ffreshness.json)](https://elianlehoux.github.io/skyledger/#sources)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://github.com/elianlehoux/skyledger/blob/main/pyproject.toml)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](https://github.com/elianlehoux/skyledger/blob/main/LICENSE)
 [![Data: open licences](https://img.shields.io/badge/data-CC0%20·%20CC--BY%20·%20CC--BY--SA-green)](https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md)

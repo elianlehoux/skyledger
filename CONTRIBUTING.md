@@ -85,6 +85,7 @@ class ColombiaAerocivil(Source):
             landing_page="https://...",  # the publisher's page for the dataset
             license="...",               # exactly as the publisher states it
             attribution="Fuente: ...",   # the citation the publisher asks for
+            lag_months=3,                # newest month's usual distance from today
         ),
     )
 

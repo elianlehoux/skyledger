@@ -186,6 +186,7 @@ th, td { text-align: left; padding: 0.65rem 1rem 0.65rem 0; border-bottom: 1px s
 th { font: 600 var(--step-0) var(--display); color: var(--ink-2); }
 td small { display: block; color: var(--ink-2); }
 td.months { white-space: nowrap; font: 500 1.05rem var(--display); }
+td.months small.late { white-space: normal; color: var(--down); font: 400 var(--step--1) var(--text); }
 
 /* use */
 .use-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 2rem; margin-top: 1.5rem; }
