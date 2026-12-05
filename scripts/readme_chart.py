@@ -4,7 +4,8 @@
 
 Monthly passengers per country, as an index where the country's 2023 monthly average is
 100, from 2020 on. Colombia counts paying passengers only (that is what Aerocivil
-publishes), so its own index is built from ``passengers_paid``.
+publishes), so its own index is built from ``passengers_paid``. Eurostat's months arrive
+about a year late, so Europe's line stops earlier.
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ SERIES = {
     "AR": ("Argentina", "#f47230", "#e76624"),
     "CL": ("Chile", "#00b894", "#00a888"),
     "CO": ("Colombia", "#f2a600", "#d28e05"),
+    "US": ("United States", "#ee7fac", "#e24d8b"),
+    "EU": ("Europe", "#008a17", "#0aac23"),
 }
 THEMES = {
     "light": {"surface": "#ffffff", "text": "#191919", "muted": "#666666", "grid": "#e6e6e6"},
@@ -30,11 +33,11 @@ THEMES = {
 
 SQL = """
 WITH monthly AS (
-    -- scheduled traffic; Chile publishes no service type, so all of it
+    -- scheduled traffic; Chile and Eurostat publish no service type, so all of it
     SELECT source_country AS country, year, month,
            sum(CASE WHEN source_country = 'CO' THEN passengers_paid ELSE passengers END) AS pax
     FROM route_monthly
-    WHERE year >= 2020 AND (service = 'scheduled' OR source_country = 'CL')
+    WHERE year >= 2020 AND (service = 'scheduled' OR source_country IN ('CL', 'EU'))
     GROUP BY ALL
 ), base AS (
     SELECT country, avg(pax) AS base FROM monthly WHERE year = 2023 GROUP BY ALL
@@ -87,8 +90,8 @@ def draw(
         f'<text x="{LEFT}" y="28" {font} font-size="17" font-weight="600" fill="{t["text"]}">'
         "Air passengers by country, monthly (2023 average = 100)</text>",
         f'<text x="{LEFT}" y="48" {font} font-size="12" fill="{t["muted"]}">'
-        "Official data of ANAC Brasil, ANAC Argentina, JAC Chile and Aerocivil Colombia "
-        "(paying passengers) · skyledger</text>",
+        "Official data of ANAC Brasil, ANAC Argentina, JAC Chile, Aerocivil Colombia "
+        "(paying passengers), BTS and Eurostat · skyledger</text>",
     ]
     for y in range(0, int(y1) + 1, 20):
         out.append(

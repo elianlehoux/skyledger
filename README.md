@@ -22,7 +22,7 @@ Python, SQL and AI assistants.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elianlehoux/skyledger/main/docs/img/recovery-dark.svg">
-  <img alt="Monthly air passengers in Brazil, Argentina, Chile and Colombia since 2020, indexed to the 2023 average" src="https://raw.githubusercontent.com/elianlehoux/skyledger/main/docs/img/recovery-light.svg">
+  <img alt="Monthly air passengers in Brazil, Argentina, Chile, Colombia, the United States and Europe since 2020, indexed to the 2023 average" src="https://raw.githubusercontent.com/elianlehoux/skyledger/main/docs/img/recovery-light.svg">
 </picture>
 
 Every country's aviation authority publishes its traffic statistics, each in its own
