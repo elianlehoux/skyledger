@@ -18,23 +18,24 @@
 </head>
 <body>
 <header class="bar">
-  <a class="wordmark" href="#" aria-label="skyledger home">sky<span>ledger</span></a>
-  <nav aria-label="Project">
-    <a href="#countries">Countries</a>
-    <a href="#sources">Sources</a>
-    <a href="#use">Use the data</a>
+  <a class="wordmark" href="#" aria-label="skyledger home" data-i18n-attr="aria-label:home">sky<span>ledger</span></a>
+  <nav aria-label="Project" data-i18n-attr="aria-label:nav">
+    <a href="#countries" data-i18n="navCountries">Countries</a>
+    <a href="#sources" data-i18n="navSources">Sources</a>
+    <a href="#use" data-i18n="navUse">Use the data</a>
     <a href="https://github.com/elianlehoux/skyledger">GitHub</a>
   </nav>
+  <div class="langs" role="group" aria-label="Language" data-i18n-attr="aria-label:language" id="langs"></div>
 </header>
 
 <main>
   <section class="finder" aria-labelledby="finder-title">
-    <h1 id="finder-title">Look up an airport's official traffic</h1>
-    <p class="lede" id="lede">Passengers, routes and airlines from the statistics that each country's aviation authority publishes.</p>
+    <h1 id="finder-title" data-i18n="h1">Look up an airport's official traffic</h1>
+    <p class="lede" id="lede" data-i18n="ledeStatic">Passengers, routes and airlines from the statistics that each country's aviation authority publishes.</p>
     <div class="combo">
-      <label for="q" class="visually-hidden">Airport code, city or name</label>
+      <label for="q" class="visually-hidden" data-i18n="searchLabel">Airport code, city or name</label>
       <input id="q" type="search" autocomplete="off" spellcheck="false"
-             placeholder="EZE, Atlanta, Guarulhos…"
+             placeholder="EZE, Atlanta, Guarulhos…" data-i18n-attr="placeholder:placeholder"
              role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
       <ul id="results" role="listbox" hidden></ul>
     </div>
@@ -50,8 +51,8 @@
     </div>
     <dl class="figures">
       <div><dt id="a-pax-label">Passengers, last 12 months</dt><dd id="a-pax"></dd></div>
-      <div><dt>Change on the 12 months before</dt><dd id="a-change"></dd></div>
-      <div><dt>Flights, last 12 months</dt><dd id="a-flights"></dd></div>
+      <div><dt data-i18n="change">Change on the 12 months before</dt><dd id="a-change"></dd></div>
+      <div><dt data-i18n="flights12">Flights, last 12 months</dt><dd id="a-flights"></dd></div>
     </dl>
     <figure class="chart">
       <figcaption id="a-chart-title">Passengers per month, arriving and departing</figcaption>
@@ -59,11 +60,11 @@
     </figure>
     <div class="lists">
       <section aria-labelledby="routes-title">
-        <h3 id="routes-title">Busiest routes</h3>
+        <h3 id="routes-title" data-i18n="busiestRoutes">Busiest routes</h3>
         <ol class="bars" id="a-routes"></ol>
       </section>
       <section aria-labelledby="airlines-title">
-        <h3 id="airlines-title">Airlines</h3>
+        <h3 id="airlines-title" data-i18n="airlines">Airlines</h3>
         <ol class="bars" id="a-airlines"></ol>
         <p class="note" id="a-airlines-note" hidden></p>
       </section>
@@ -72,48 +73,48 @@
   </article>
 
   <section class="countries" id="countries" aria-labelledby="countries-title">
-    <h2 id="countries-title">By country</h2>
-    <p class="intro">Each country counts its own flights, so a flight between two covered countries is shown in both. Figures are passengers on each flight segment, over the 12 months up to the latest month published.</p>
+    <h2 id="countries-title" data-i18n="byCountry">By country</h2>
+    <p class="intro" data-i18n="countriesIntro">Each country counts its own flights, so a flight between two covered countries is shown in both. Figures are passengers on each flight segment, over the 12 months up to the latest month published.</p>
     <div class="grid" id="country-grid"></div>
   </section>
 
   <section class="sources" id="sources" aria-labelledby="sources-title">
-    <h2 id="sources-title">Where the numbers come from</h2>
-    <p class="intro">skyledger downloads these files, checks them and puts them in one schema. A figure a source does not publish is left empty, never estimated.</p>
+    <h2 id="sources-title" data-i18n="sourcesTitle">Where the numbers come from</h2>
+    <p class="intro" data-i18n="sourcesIntro">skyledger downloads these files, checks them and puts them in one schema. A figure a source does not publish is left empty, never estimated.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Publisher and dataset</th><th scope="col">Months</th><th scope="col">Licence</th></tr></thead>
+        <thead><tr><th scope="col" data-i18n="thPublisher">Publisher and dataset</th><th scope="col" data-i18n="thMonths">Months</th><th scope="col" data-i18n="thLicence">Licence</th></tr></thead>
         <tbody id="source-rows"></tbody>
       </table>
     </div>
   </section>
 
   <section class="use" id="use" aria-labelledby="use-title">
-    <h2 id="use-title">Use the data</h2>
+    <h2 id="use-title" data-i18n="useTitle">Use the data</h2>
     <div class="use-cols">
       <div>
-        <h3>Ask Claude</h3>
-        <p>Connect the skyledger MCP server and ask questions in plain words; answers cite the source of every figure.</p>
+        <h3 data-i18n="askClaude">Ask Claude</h3>
+        <p data-i18n="askClaudeText">Connect the skyledger MCP server and ask questions in plain words; answers cite the source of every figure.</p>
         <pre><code>uvx --from git+https://github.com/elianlehoux/skyledger skyledger update --prebuilt
 claude mcp add skyledger -- uvx --from git+https://github.com/elianlehoux/skyledger skyledger mcp</code></pre>
       </div>
       <div>
-        <h3>Python and SQL</h3>
-        <p>Every table is Parquet, queried with DuckDB and Polars.</p>
+        <h3 data-i18n="pythonSql">Python and SQL</h3>
+        <p data-i18n="pythonSqlText">Every table is Parquet, queried with DuckDB and Polars.</p>
         <pre><code>import skyledger as sky
 sky.update(mode="prebuilt")
 sky.airport_traffic("EZE", by="route")</code></pre>
       </div>
       <div>
-        <h3>Download</h3>
-        <p>The full dataset is published every day as a <a href="https://github.com/elianlehoux/skyledger/releases">GitHub release</a>, with the licence and attribution of each source.</p>
+        <h3 data-i18n="download">Download</h3>
+        <p data-i18n-html="downloadHtml">The full dataset is published every day as a <a href="https://github.com/elianlehoux/skyledger/releases">GitHub release</a>, with the licence and attribution of each source.</p>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>skyledger is an open project, not affiliated with any aviation authority. Code under Apache 2.0; data under the licence of each source (<a href="https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md">DATA_LICENSE</a>).</p>
+  <p data-i18n-html="footHtml">skyledger is an open project, not affiliated with any aviation authority. Code under Apache 2.0; data under the licence of each source (<a href="https://github.com/elianlehoux/skyledger/blob/main/DATA_LICENSE.md">DATA_LICENSE</a>).</p>
   <p id="generated"></p>
 </footer>
 

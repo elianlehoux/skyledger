@@ -71,6 +71,13 @@ p { margin: 0; }
 .bar nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
 .bar nav a { color: var(--ink-2); text-decoration: none; }
 .bar nav a:hover { color: var(--magenta); text-decoration: underline; }
+.langs { display: flex; gap: 0.15rem; font: 600 var(--step-0) var(--display); }
+.langs a {
+  color: var(--ink-2); text-decoration: none; padding: 0.1rem 0.4rem; border-radius: 3px;
+  letter-spacing: 0.04em;
+}
+.langs a:hover { color: var(--magenta); }
+.langs a[aria-current] { color: var(--paper); background: var(--ink); }
 
 /* finder */
 .finder { padding: 3.5rem 0 2rem; max-width: 46rem; }
@@ -207,6 +214,7 @@ pre {
 .tip b { font-family: var(--display); font-size: 1rem; }
 
 @media (max-width: 720px) {
+  .bar nav { order: 3; flex-basis: 100%; }
   .lists { grid-template-columns: 1fr; }
   .finder { padding-top: 2rem; }
   .plate { gap: 0.5rem; }

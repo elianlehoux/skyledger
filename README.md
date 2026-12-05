@@ -210,8 +210,9 @@ cualquier país que publique sus datos.
 - **Actualizado a diario**: un workflow de GitHub reconstruye las tablas, las valida y las
   publica como releases `data-AAAA.MM.DD`.
 
-Mirá los datos de cualquier aeropuerto en el navegador:
-[elianlehoux.github.io/skyledger](https://elianlehoux.github.io/skyledger/).
+Mirá los datos de cualquier aeropuerto en el navegador, en español
+([elianlehoux.github.io/skyledger](https://elianlehoux.github.io/skyledger/?lang=es)) o en
+portugués ([versão em português](https://elianlehoux.github.io/skyledger/?lang=pt)).
 
 ### Preguntale a Claude
 

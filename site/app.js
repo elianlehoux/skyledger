@@ -1,25 +1,56 @@
 // skyledger site: airport finder, airport file, country panels and sources.
 // Data files are written by scripts/build_site.py. Months are keys: year * 12 + month - 1.
 
+import { LANGS, LOCALES, T, pickLang } from "./i18n.js";
+
 const $ = (id) => document.getElementById(id);
-const full = new Intl.NumberFormat("en");
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-const countryName = new Intl.DisplayNames(["en"], { type: "region" });
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const lang = pickLang();
+const t = T[lang];
+const locale = LOCALES[lang];
+const full = new Intl.NumberFormat(locale);
+const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat(locale, {
+  style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero",
+});
+const regionName = new Intl.DisplayNames([locale], { type: "region" });
+const countryName = (code) => (code === "EU" ? t.europe : regionName.of(code));
+const monthFormat = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+const MONTHS = Array.from({ length: 12 }, (_, m) => monthFormat.format(Date.UTC(2001, m, 15)).replace(/\.$/, ""));
 const monthLabel = (k) => `${MONTHS[k % 12]} ${Math.floor(k / 12)}`;
 const fromLabel = (s) => { const [y, m] = s.split("-").map(Number); return y * 12 + m - 1; };
 const fold = (s) => (s || "").normalize("NFKD").replace(/\p{Mn}/gu, "").toLowerCase();
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // What a source leaves out, said where its figures are shown.
-const CAVEATS = {
-  CO: "Aerocivil publishes paying passengers only, so Colombian figures count paying passengers.",
-  CL: "Before 2020 the JAC often leaves free passengers blank; those months count paying passengers.",
-  EU: "Eurostat publishes about a year late, covers airports with over 150,000 passengers a year and does not publish airlines.",
-  AR: "ANAC Argentina publishes no seats or cargo by route; passengers come from each landing and take-off.",
-  US: "BTS T-100 covers every flight with at least one end in the United States, by U.S. and foreign airlines.",
-  BR: "",
-};
+const CAVEATS = t.caveats;
+
+// ---------- language ----------
+function translatePage() {
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+  document.title = t.title;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t[el.dataset.i18n];
+  for (const el of document.querySelectorAll("[data-i18n-html]")) el.innerHTML = t[el.dataset.i18nHtml];  // our own strings
+  for (const el of document.querySelectorAll("[data-i18n-attr]")) {
+    const [attr, key] = el.dataset.i18nAttr.split(":");
+    el.setAttribute(attr, t[key]);
+  }
+  $("langs").innerHTML = Object.entries(LANGS).map(([code, name]) => {
+    const url = new URL(location.href);
+    url.searchParams.set("lang", code);
+    const here = code === lang ? ' aria-current="true"' : "";
+    return `<a href="${esc(url.pathname + url.search + url.hash)}" hreflang="${code}" lang="${code}" title="${esc(name)}" data-lang="${code}"${here}>${code.toUpperCase()}</a>`;
+  }).join("");
+}
+
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-lang]");
+  if (!a) return;
+  try { localStorage.setItem("lang", a.dataset.lang); } catch { /* storage blocked */ }
+  e.preventDefault();
+  const url = new URL(location.href);
+  url.searchParams.set("lang", a.dataset.lang);
+  location.assign(url);
+});
 
 let summary, airports, current;
 
@@ -54,7 +85,7 @@ function renderList() {
     <li role="option" id="opt-${i}" aria-selected="${i === active}" data-icao="${a[0]}">
       <b>${esc(a[1] || a[0])}</b>
       <span>${esc(a[3] || a[2])}<br><small>${esc(a[2])}</small></span>
-      <small>${esc(countryName.of(a[4]))}</small>
+      <small>${esc(countryName(a[4]))}</small>
     </li>`).join("");
   list.hidden = matches.length === 0;
   input.setAttribute("aria-expanded", String(!list.hidden));
@@ -96,18 +127,19 @@ async function showAirport(icao, scroll = true) {
 
   $("a-code").textContent = d.iata || d.icao;
   $("a-name").textContent = d.name;
-  $("a-place").textContent = [d.city, countryName.of(d.country), d.iata ? d.icao : null].filter(Boolean).join(", ");
-  $("a-pax-label").textContent = `${d.source === "CO" ? "Paying passengers" : "Passengers"}, 12 months to ${monthLabel(last)}`;
+  $("a-place").textContent = [d.city, countryName(d.country), d.iata ? d.icao : null].filter(Boolean).join(", ");
+  const who = d.source === "CO" ? t.payingPassengers : t.passengers;
+  $("a-pax-label").textContent = t.pax12(who, monthLabel(last));
   $("a-pax").textContent = full.format(d.pax12);
   const ch = $("a-change");
   if (prev) {
     const pct = (d.pax12 / prev - 1) * 100;
-    ch.textContent = `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`;
+    ch.textContent = percent.format(pct / 100);
     ch.className = pct >= 0 ? "up" : "down";
-  } else { ch.textContent = "not published"; ch.className = ""; }
-  $("a-flights").textContent = flights == null ? "not published" : full.format(flights);
+  } else { ch.textContent = t.notPublished; ch.className = ""; }
+  $("a-flights").textContent = flights == null ? t.notPublished : full.format(flights);
 
-  $("a-chart-title").textContent = `${d.source === "CO" ? "Paying passengers" : "Passengers"} per month, arriving and departing, ${monthLabel(fromLabel(d.first))} to ${monthLabel(last)}`;
+  $("a-chart-title").textContent = t.chartTitle(who, monthLabel(fromLabel(d.first)), monthLabel(last));
   $("airport").hidden = false;  // visible first: the chart reads its width
   drawChart($("a-chart"), d);
 
@@ -115,7 +147,7 @@ async function showAirport(icao, scroll = true) {
   $("a-routes").innerHTML = d.routes.map((r) => {
     const linked = airports.some((a) => a[0] === r.icao);
     const code = esc(r.iata || r.icao);
-    const label = linked ? `<button type="button" data-icao="${r.icao}" aria-label="Open ${esc(r.name)}">${code}</button>` : `<b>${code}</b>`;
+    const label = linked ? `<button type="button" data-icao="${r.icao}" aria-label="${esc(t.open(r.name))}">${code}</button>` : `<b>${code}</b>`;
     return `<li><div class="row"><span class="who">${label}${esc(r.city || r.name || "")}</span>
       <span class="num">${r.pax == null ? "–" : full.format(r.pax)}</span></div>
       <span class="fill" style="width:${((r.pax || 0) / maxR) * 100}%"></span></li>`;
@@ -127,13 +159,13 @@ async function showAirport(icao, scroll = true) {
       <span class="fill" style="width:${((a.pax || 0) / maxA) * 100}%"></span></li>`).join("");
   const note = $("a-airlines-note");
   note.hidden = d.airlines.length > 0;
-  note.textContent = d.source === "EU" ? "Eurostat does not publish airlines." : "No airline published for this airport.";
+  note.textContent = d.source === "EU" ? t.euNoAirlines : t.noAirlines;
 
   const src = summary.sources.filter((s) => s.country === d.source && s.dataset !== "br_anac_vra");
-  $("a-source").innerHTML = `Source: ${src.map((s) => `${esc(s.publisher)}, <a href="${esc(s.landing_page)}">${esc(s.title)}</a> (${esc(s.license)})`).join("; ")}. ${esc(CAVEATS[d.source])} Routes and airlines cover the same 12 months.`;
+  $("a-source").innerHTML = `${esc(t.source)}: ${src.map((s) => `${esc(s.publisher)}, <a href="${esc(s.landing_page)}">${esc(s.title)}</a> (${esc(s.license)})`).join("; ")}. ${esc(CAVEATS[d.source])} ${esc(t.sameMonths)}`;
 
   const box = $("airport");
-  document.title = `${d.iata || d.icao} ${d.name}: official traffic, skyledger`;
+  document.title = t.pageTitle(d.iata || d.icao, d.name);
   if (scroll) box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
@@ -202,8 +234,8 @@ function drawChart(el, d) {
     cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k)); cross.setAttribute("visibility", "visible");
     if (v && v[0] != null) { dot.setAttribute("cx", x(k)); dot.setAttribute("cy", y(v[0])); dot.setAttribute("visibility", "visible"); }
     else dot.setAttribute("visibility", "hidden");
-    tip.innerHTML = `<b>${monthLabel(k)}</b><br>${v && v[0] != null ? full.format(v[0]) : "not published"} passengers` +
-      (v && v[1] != null ? `<br>${full.format(v[1])} flights` : "");
+    tip.innerHTML = `<b>${monthLabel(k)}</b><br>${esc(v && v[0] != null ? t.tipPassengers(full.format(v[0])) : t.notPublished)}` +
+      (v && v[1] != null ? `<br>${esc(t.tipFlights(full.format(v[1])))}` : "");
     tip.hidden = false;
     const px = r.left + (x(k) / W) * r.width;
     tip.style.left = `${Math.min(px + 12, innerWidth - tip.offsetWidth - 8)}px`;
@@ -256,17 +288,17 @@ function renderCountries() {
     let delta = "";
     if (c.pax_prev12) {
       const pct = (c.pax12 / c.pax_prev12 - 1) * 100;
-      delta = `<b class="${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%</b> on the 12 months before`;
+      delta = `<b class="${pct >= 0 ? "up" : "down"}">${percent.format(pct / 100)}</b> ${esc(t.onBefore)}`;
     }
     return `<section class="country" aria-labelledby="c-${c.source}">
-      <header><h3 id="c-${c.source}">${esc(c.name)}</h3><span class="when">to ${monthLabel(lastK)}</span></header>
-      <p class="big">${compact.format(c.pax12)} ${c.source === "CO" ? "paying passengers" : "passengers"}</p>
+      <header><h3 id="c-${c.source}">${esc(countryName(c.source))}</h3><span class="when">${esc(t.to(monthLabel(lastK)))}</span></header>
+      <p class="big">${compact.format(c.pax12)} ${c.source === "CO" ? t.payingLower : t.passengersLower}</p>
       <p class="delta">${delta}</p>
       ${spark(c.months, lastK)}
-      <p class="delta">Monthly, ${monthLabel(Math.max(first, lastK - 12 * 8 + 1))} to ${monthLabel(lastK)}</p>
-      <h4>Busiest routes</h4>
+      <p class="delta">${esc(t.monthly(monthLabel(Math.max(first, lastK - 12 * 8 + 1)), monthLabel(lastK)))}</p>
+      <h4>${esc(t.busiestRoutes)}</h4>
       <ol>${c.routes.slice(0, 4).map((r) => `<li><span class="pair">${codeButton(r.a, r.a_iata)} – ${codeButton(r.b, r.b_iata)}</span><span>${compact.format(r.pax)}</span></li>`).join("")}</ol>
-      <h4>Busiest airports</h4>
+      <h4>${esc(t.busiestAirports)}</h4>
       <ol>${c.airports.slice(0, 4).map((a) => `<li><span class="pair">${codeButton(a.icao, a.iata)} ${esc(a.city || a.name)}</span><span>${compact.format(a.pax)}</span></li>`).join("")}</ol>
     </section>`;
   }).join("");
@@ -274,22 +306,25 @@ function renderCountries() {
 
 function renderSources() {
   $("source-rows").innerHTML = summary.sources.map((s) => `
-    <tr><td><a href="${esc(s.landing_page)}">${esc(s.title)}</a><small>${esc(s.publisher)} · ${esc(s.country_name)}</small></td>
-    <td class="months">${monthLabel(fromLabel(s.first))} – ${monthLabel(fromLabel(s.last))}${s.stale ? `<small class="late">Later than usual: the newest month is ${s.months_behind} months back, usually ${s.usual_lag}</small>` : ""}</td>
+    <tr><td><a href="${esc(s.landing_page)}">${esc(s.title)}</a><small>${esc(s.publisher)} · ${esc(countryName(s.country))}</small></td>
+    <td class="months">${monthLabel(fromLabel(s.first))} – ${monthLabel(fromLabel(s.last))}${s.stale ? `<small class="late">${esc(t.late(s.months_behind, s.usual_lag))}</small>` : ""}</td>
     <td>${esc(s.license)}</td></tr>`).join("");
 }
 
 // ---------- start ----------
 async function start() {
+  translatePage();
   try {
     [summary, airports] = await Promise.all([json("data/summary.json"), json("data/airports.json")]);
   } catch (err) {
-    $("lede").textContent = `The data could not be loaded (${err.message}). Reload the page to try again.`;
+    $("lede").textContent = t.loadError(err.message);
     return;
   }
-  const names = summary.countries.map((c) => c.name);
-  $("lede").textContent = `Passengers, routes and airlines for ${full.format(summary.airports)} airports in ${names.slice(0, -1).join(", ")} and ${names.at(-1)}, from the statistics each aviation authority publishes.`;
-  $("generated").textContent = `Built ${new Date(summary.generated).toUTCString().slice(5, 16)} from the latest data release.`;
+  const names = summary.countries.map((c) => countryName(c.source));
+  const places = new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
+  $("lede").textContent = t.lede(full.format(summary.airports), places);
+  const built = new Date(summary.generated).toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" });
+  $("generated").textContent = t.built(built);
   renderCountries();
   renderSources();
   const fromHash = () => {
