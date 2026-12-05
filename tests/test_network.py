@@ -11,7 +11,9 @@ from skyledger.query import Database
 from tests.test_query import route, synthetic
 
 
-def monthly(origin: str, destination: str, months: range, pax: int, **values: Any) -> list[dict[str, Any]]:
+def monthly(
+    origin: str, destination: str, months: range, pax: int, **values: Any
+) -> list[dict[str, Any]]:
     return [
         route(year=2026, month=m, origin_icao=origin, destination_icao=destination,
               passengers=pax, flights=10, **values)
