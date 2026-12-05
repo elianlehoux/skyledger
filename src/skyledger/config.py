@@ -65,6 +65,11 @@ class Settings(BaseModel):
         return self.data_dir / "reference"
 
     @property
+    def compact_dir(self) -> Path:
+        """Merged copies of tables made of many files, rebuilt from them when they change."""
+        return self.data_dir / "compact"
+
+    @property
     def manifest_path(self) -> Path:
         return self.data_dir / "manifest.json"
 

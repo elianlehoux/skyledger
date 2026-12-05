@@ -108,7 +108,8 @@ Every answer has the same shape:
 Queries run on a separate DuckDB connection that:
 
 - accepts exactly one `SELECT` statement (no `COPY`, `ATTACH`, `SET`, `INSTALL` …);
-- can read only the data folder's `tables/` and `reference/` (`allowed_directories`,
+- can read only the data folder's `tables/`, `reference/` and `compact/` (the merged copy
+  of `route_monthly`) (`allowed_directories`,
   `enable_external_access = false`), with its configuration locked;
 - is interrupted after `--timeout` seconds and returns at most `--max-rows` rows.
 

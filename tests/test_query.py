@@ -222,3 +222,65 @@ def test_empty_data_folder(tmp_path: Path) -> None:
         assert db.airport_traffic("SAEZ").is_empty()
         empty = db.query("SELECT * FROM flights")
         assert empty.schema["scheduled_departure_utc"] == pl.Datetime("us", "UTC")
+
+
+@pytest.fixture
+def copied(built: Settings, tmp_path: Path) -> Settings:
+    import shutil
+
+    shutil.copytree(built.data_dir, tmp_path / "data")
+    shutil.rmtree(tmp_path / "data" / "compact", ignore_errors=True)
+    return Settings(data_dir=tmp_path / "data")
+
+
+def raw_routes(settings: Settings) -> pl.DataFrame:
+    glob = (settings.tables_dir / "route_monthly" / "**" / "*.parquet").as_posix()
+    with Database(settings) as db:
+        return db.query(
+            f"SELECT * FROM read_parquet('{glob}', hive_partitioning = false, union_by_name = true)"
+        )
+
+
+def test_merged_route_monthly_holds_exactly_the_files_rows(copied: Settings) -> None:
+    with Database(copied) as db:
+        merged = db.query("SELECT * FROM route_monthly")
+    assert (copied.compact_dir / "route_monthly.parquet").exists()
+    key = list(ROUTE_MONTHLY.column_names)
+    assert merged.sort(key, nulls_last=True).equals(
+        raw_routes(copied).select(merged.columns).sort(key, nulls_last=True)
+    )
+
+
+def test_merged_copy_is_rebuilt_when_the_files_change(copied: Settings) -> None:
+    with Database(copied) as db:
+        before = db.query("SELECT count(*) FROM route_monthly").item()
+    stamp = (copied.compact_dir / "route_monthly.stamp").read_text()
+    # drop one resource's route_monthly file, as a re-processed resource would replace it
+    from skyledger.storage import Manifest
+
+    manifest = Manifest.load(copied.manifest_path)
+    state = next(
+        s for s in manifest.resources.values() if any("/route_monthly/" in r for r in s.files)
+    )
+    rel = next(r for r in state.files if "/route_monthly/" in r)
+    (copied.data_dir / rel).unlink()
+    del state.files[rel]
+    manifest.save(copied.manifest_path)
+    with Database(copied) as db:
+        after = db.query("SELECT count(*) FROM route_monthly").item()
+    assert after < before
+    assert (copied.compact_dir / "route_monthly.stamp").read_text() != stamp
+    assert after == raw_routes(copied).height
+
+
+def test_unwritable_merged_copy_falls_back_to_the_files(copied: Settings) -> None:
+    copied.compact_dir.parent.mkdir(parents=True, exist_ok=True)
+    copied.compact_dir.write_text("not a folder")  # nothing can be written there
+    with Database(copied) as db:
+        assert db.query("SELECT count(*) FROM route_monthly").item() == raw_routes(copied).height
+
+
+def test_sandboxed_reader_uses_the_merged_copy(copied: Settings) -> None:
+    with Database(copied, sandboxed=True) as db:
+        assert db.query("SELECT count(*) FROM route_monthly").item() > 0
+    assert (copied.compact_dir / "route_monthly.parquet").exists()

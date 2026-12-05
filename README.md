@@ -77,7 +77,8 @@ sky.new_routes(since="2026-06", country="BR")
 Install from GitHub with `uv add git+https://github.com/elianlehoux/skyledger` (or
 `pip install git+https://…`); Python 3.12 or later. Data goes to
 `~/.local/share/skyledger` (`SKYLEDGER_DATA_DIR` or `sky.configure(data_dir=...)` to
-change it).
+change it). The first query after an update merges `route_monthly`'s many small files into
+`compact/route_monthly.parquet` (a few seconds, once); queries then take milliseconds.
 
 Top domestic airlines in Argentina in 2026, with SQL (DuckDB dialect):
 

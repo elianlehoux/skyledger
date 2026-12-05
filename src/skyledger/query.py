@@ -15,12 +15,17 @@ folder, configuration is locked, and :meth:`Database.query` accepts one ``SELECT
 
 from __future__ import annotations
 
+import contextlib
 import difflib
+import hashlib
+import logging
+import os
 import re
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Any, Literal
 
 import duckdb
@@ -31,8 +36,13 @@ from skyledger.reference import Reference, fold_expr
 from skyledger.schema import AIRPORT_IATA, AIRPORT_ICAO, TABLES, Market, Service
 from skyledger.sources import REGISTRY, source_for_country
 from skyledger.sources.base import fold
+from skyledger.storage import Manifest
 
 DATA_TABLES = ("route_monthly", "flights", "movements")
+#: Tables stored as thousands of small files (one per resource and partition): queries
+#: read a merged copy instead, about a hundred times faster.
+COMPACT_TABLES = ("route_monthly",)
+log = logging.getLogger("skyledger")
 AIRLINE_COLUMNS = ("source_country", "airline_source", "airline_icao", "airline_iata")
 
 Period = str | int | date
@@ -120,14 +130,20 @@ class Database:
         con.execute("SET TimeZone = 'UTC'")  # timestamps stay UTC, whatever the machine's zone
         tables_dir = self.settings.tables_dir.resolve()
         reference_dir = self.settings.reference_dir.resolve()
+        compact_dir = self.settings.compact_dir.resolve()
+        manifest = Manifest.load(self.settings.manifest_path)
         for name in DATA_TABLES:
             folder = tables_dir / name
             if any(folder.rglob("*.parquet")):
                 glob = (folder / "**" / "*.parquet").as_posix().replace("'", "''")
-                con.execute(
-                    f"CREATE VIEW {name} AS SELECT * FROM read_parquet('{glob}', "
-                    "hive_partitioning = false, union_by_name = true)"
-                )
+                source = f"read_parquet('{glob}', hive_partitioning = false, union_by_name = true)"
+                if name in COMPACT_TABLES:
+                    merged = _compacted(con, name, source, manifest, compact_dir)
+                    if merged is not None:
+                        source = (
+                            f"read_parquet('{merged.as_posix().replace(chr(39), chr(39) * 2)}')"
+                        )
+                con.execute(f"CREATE VIEW {name} AS SELECT * FROM {source}")
             else:
                 con.execute(_empty_view(name))
         for name in Reference.FILES:
@@ -138,7 +154,7 @@ class Database:
             else:
                 con.execute(_empty_view(name))
         if self.sandboxed:
-            allowed = [f"{d.as_posix()}/" for d in (tables_dir, reference_dir)]
+            allowed = [f"{d.as_posix()}/" for d in (tables_dir, reference_dir, compact_dir)]
             con.execute("SET allowed_directories = ?", [allowed])
             con.execute("SET enable_external_access = false")
             con.execute("SET lock_configuration = true")
@@ -470,6 +486,56 @@ _DUCKDB_TYPES: dict[type[pl.DataType], str] = {
     pl.String: "VARCHAR", pl.Boolean: "BOOLEAN", pl.Int8: "TINYINT", pl.Int16: "SMALLINT",
     pl.Int32: "INTEGER", pl.Int64: "BIGINT", pl.Float64: "DOUBLE", pl.Datetime: "TIMESTAMPTZ",
 }  # fmt: skip
+
+
+def _table_stamp(manifest: Manifest, table: str) -> str:
+    """Identifies the files of ``table`` listed in the manifest, by path and checksum."""
+    prefix = f"tables/{table}/"
+    files = sorted(
+        f"{rel}={sha}"
+        for state in manifest.resources.values()
+        for rel, sha in state.files.items()
+        if rel.startswith(prefix)
+    )
+    return hashlib.sha256("\n".join(files).encode()).hexdigest()
+
+
+def _compacted(
+    con: duckdb.DuckDBPyConnection,
+    table: str,
+    source: str,
+    manifest: Manifest,
+    folder: Path,
+) -> Path | None:
+    """The merged copy of ``table``, (re)built when its files changed; None when it cannot
+    be written (the caller then reads the files themselves)."""
+    if not manifest.resources:
+        return None
+    stamp = _table_stamp(manifest, table)
+    path = folder / f"{table}.parquet"
+    stamp_path = folder / f"{table}.stamp"
+    try:
+        if path.exists() and stamp_path.read_text(encoding="utf-8").strip() == stamp:
+            return path
+    except OSError:
+        pass
+    tmp = folder / f".{table}.{os.getpid()}.{threading.get_ident()}.parquet"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        quoted = tmp.as_posix().replace("'", "''")
+        con.execute(
+            f"COPY (SELECT * FROM {source} ORDER BY source_country, year, month) "
+            f"TO '{quoted}' (FORMAT parquet, COMPRESSION zstd)"
+        )
+        tmp.replace(path)
+        stamp_path.write_text(stamp + "\n", encoding="utf-8")
+    except (OSError, duckdb.Error) as exc:
+        log.info("reading %s from its files: could not write a merged copy (%s)", table, exc)
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
+        return None
+    log.info("merged the %s files into %s", table, path)
+    return path
 
 
 def _empty_view(name: str) -> str:
