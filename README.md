@@ -59,9 +59,10 @@ Then just ask:
 > *What were the busiest airports in Colombia in September?*
 > *How many seats were flown between Madrid and Buenos Aires in 2024?*
 > *Which airlines fly Miami–Buenos Aires, and how full are their planes?*
+> *Where can I fly from Ezeiza with one stop, and through which hubs?*
 
-Six read-only tools (`list_sources`, `route_traffic`, `airline_summary`,
-`airport_traffic`, `new_routes`, `run_sql`). Claude Desktop setup: [docs/mcp.md](https://github.com/elianlehoux/skyledger/blob/main/docs/mcp.md).
+Seven read-only tools (`list_sources`, `route_traffic`, `airline_summary`,
+`airport_traffic`, `new_routes`, `connections`, `run_sql`). Claude Desktop setup: [docs/mcp.md](https://github.com/elianlehoux/skyledger/blob/main/docs/mcp.md).
 
 ## Python quickstart
 
@@ -72,7 +73,14 @@ sky.update(mode="prebuilt")      # newest prebuilt release; sky.update() builds 
 sky.routes(airline="Aerolíneas Argentinas", origin="AEP", destination="COR", year=2026)
 sky.airport_traffic("GRU", start="2026-08", end="2026-10")
 sky.new_routes(since="2026-06", country="BR")
+sky.connections("EZE")           # places one stop away from Ezeiza, and the hubs on the way
 ```
+
+`connections` reads monthly statistics, not timetables: a place is one stop away when
+both legs carried passengers regularly over the same 12 months (at least 3,000 passengers
+in 4 of them, charters left out, no detour over 1.4 times the straight distance), not
+because the flights meet on a given day. A hub outside the covered countries (Lima,
+Panama) shows only its legs to and from covered countries.
 
 Install from GitHub with `uv add git+https://github.com/elianlehoux/skyledger` (or
 `pip install git+https://…`); Python 3.12 or later. Data goes to
@@ -210,7 +218,8 @@ cualquier país que publique sus datos.
 - **Actualizado a diario**: un workflow de GitHub reconstruye las tablas, las valida y las
   publica como releases `data-AAAA.MM.DD`.
 
-Mirá los datos de cualquier aeropuerto en el navegador, en español
+Mirá los datos de cualquier aeropuerto en el navegador (sus rutas, y a dónde llegás con
+una escala), en español
 ([elianlehoux.github.io/skyledger](https://elianlehoux.github.io/skyledger/?lang=es)) o en
 portugués ([versão em português](https://elianlehoux.github.io/skyledger/?lang=pt)).
 

@@ -25,6 +25,7 @@ import polars as pl
 
 import skyledger as sky
 from skyledger.checks import freshness
+from skyledger.network import one_stop
 from skyledger.query import Database
 from skyledger.sources import EU_COVERED_ISO, REGISTRY
 
@@ -32,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIRST_YEAR = 2010  # monthly series start
 MIN_PASSENGERS = 20_000  # an airport gets a page from this many passengers in 12 months
 TOP_ROUTES, TOP_AIRLINES, TOP_AIRPORTS = 30, 10, 10  # routes: the list shows 12, the map 30
+TOP_CONNECTIONS, TOP_HUBS = 40, 4  # places one stop away, and the hubs shown for each
 NAMES = {
     "BR": "Brazil", "AR": "Argentina", "CL": "Chile", "CO": "Colombia",
     "US": "United States", "EU": "Europe",
@@ -163,6 +165,36 @@ def route(r: dict[str, Any], lookup: dict[str, dict[str, Any]]) -> dict[str, Any
     }  # fmt: skip
 
 
+def connections(origins: list[str]) -> dict[str, list[dict[str, Any]]]:
+    """The places one stop away from each airport, most travelled first, with their hubs."""
+    places = _db[0].places()
+    pairs = one_stop(_db[0].legs(), places, origins)
+    where = {r["icao"]: (coord(r["latitude"]), coord(r["longitude"])) for r in places.to_dicts()}
+    out: dict[str, list[dict[str, Any]]] = {}
+    for (origin,), rows in pairs.group_by("origin", maintain_order=True):
+        found: list[dict[str, Any]] = []
+        for (_,), hubs in rows.group_by("destination", maintain_order=True):
+            if len(found) == TOP_CONNECTIONS:
+                break
+            first = hubs.row(0, named=True)
+            lat, lon = where.get(first["destination"], (None, None))
+            found.append({
+                "icao": first["destination"], "iata": first["destination_iata"],
+                "city": first["destination_city"] or first["destination_name"],
+                "country": first["destination_country"], "lat": lat, "lon": lon,
+                "hubs": first["hubs"],
+                # each hub: icao, iata, lat, lon, 1 when only its legs to covered countries
+                # are known
+                "via": [
+                    [h["hub"], h["hub_iata"], *where.get(h["hub"], (None, None)),
+                     0 if h["hub_complete"] else 1]
+                    for h in hubs.head(TOP_HUBS).to_dicts()
+                ],
+            })  # fmt: skip
+        out[origin] = found
+    return out
+
+
 def badge(listed: list[dict[str, Any]]) -> dict[str, Any]:
     """A shields.io endpoint badge: how many datasets are on their usual schedule."""
     late = [s["dataset"] for s in listed if s["stale"]]
@@ -217,6 +249,8 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
         "WHERE icao IS NOT NULL"
     )
 
+    connections_by = connections(index["airport"].to_list())
+
     if out.exists():
         shutil.rmtree(out)
     (out / "airports").mkdir(parents=True)
@@ -262,6 +296,7 @@ def build(out: Path, db: Database | None = None, min_passengers: int = MIN_PASSE
                 {"code": r["airline"], "name": r["name"], "pax": r["pax"], "flights": r["flights"]}
                 for r in airlines_by.get(icao, pl.DataFrame()).to_dicts()
             ],
+            "connections": connections_by.get(icao, []),
         }  # fmt: skip
         (out / "airports" / f"{icao}.json").write_text(json.dumps(doc, separators=(",", ":")))
 

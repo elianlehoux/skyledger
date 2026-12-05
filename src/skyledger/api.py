@@ -5,6 +5,7 @@
 >>> sky.routes(country="AR", year=2026, airline="Aerolíneas Argentinas")
 >>> sky.airport_traffic("SAEZ", start="2026-01", end="2026-06")
 >>> sky.new_routes(since="2026-06")
+>>> sky.connections("EZE")                               # places one stop away
 >>> sky.query("SELECT airline_name, sum(passengers) FROM route_monthly GROUP BY 1")
 
 The module-level functions share one :class:`~skyledger.query.Database` built from
@@ -18,6 +19,7 @@ from typing import Any, Literal
 
 import polars as pl
 
+from skyledger import network
 from skyledger.config import Settings
 from skyledger.http import HttpClient
 from skyledger.pipeline import Pipeline, UpdateReport
@@ -133,4 +135,19 @@ def airport_traffic(
     """Monthly departures and arrivals at one airport. See :meth:`Database.airport_traffic`."""
     return _db().airport_traffic(
         airport, start=start, end=end, by=by, country=country, service=service
+    )
+
+
+def connections(
+    airport: str,
+    *,
+    start: Period | None = None,
+    end: Period | None = None,
+    min_passengers: int = network.MIN_PASSENGERS,
+    min_months: int = network.MIN_MONTHS,
+) -> pl.DataFrame:
+    """Places one stop away from an airport, and the hubs that lead there.
+    See :meth:`Database.connections`."""
+    return _db().connections(
+        airport, start=start, end=end, min_passengers=min_passengers, min_months=min_months
     )

@@ -79,6 +79,7 @@ ICAO, IATA or source code; airports by ICAO or IATA; months as `YYYY` or `YYYY-M
 | `airline_summary` | an airline's totals by country and market, month by month, and its busiest routes |
 | `airport_traffic` | an airport's monthly departures and arrivals, optionally by market, airline or route |
 | `new_routes` | routes with traffic from a month on and none before, in the loaded history |
+| `connections` | places one stop away from an airport, with the busiest hubs and the passengers on both legs (statistics, not timetables) |
 | `run_sql` | one read-only DuckDB `SELECT` over the tables |
 
 Every answer has the same shape:

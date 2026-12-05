@@ -108,6 +108,8 @@ p { margin: 0; }
 }
 .map .dots circle:hover { fill-opacity: 1; }
 .map .dots circle.to { fill-opacity: 0.95; }
+.map .dots circle.far { fill: var(--arc); fill-opacity: 0.7; }
+.map .arcs path.leg { stroke: var(--amber); opacity: 0.55; }
 .map .dots circle.on { fill: var(--arc); fill-opacity: 1; }
 .map .arcs path {
   fill: none; stroke: var(--arc); stroke-width: var(--w); stroke-linecap: round;
@@ -130,7 +132,15 @@ p { margin: 0; }
   letter-spacing: -0.01em; text-wrap: balance;
 }
 .lede { margin-top: 0.9rem; color: var(--night-ink-2); font-size: var(--step-1); max-width: 30rem; }
-.map-key { margin-top: 1rem; color: var(--night-ink-2); font-size: var(--step--1); max-width: 28rem; }
+.modes { display: inline-flex; margin-top: 1.25rem; border: 1px solid var(--night-2); border-radius: 4px; overflow: hidden; }
+.modes button {
+  all: unset; cursor: pointer; padding: 0.35rem 0.8rem; color: var(--night-ink-2);
+  font: 600 var(--step-0) var(--display); letter-spacing: 0.02em;
+}
+.modes button + button { border-left: 1px solid var(--night-2); }
+.modes button[aria-pressed="true"] { background: var(--amber); color: var(--night); }
+.modes button:focus-visible { outline: 3px solid var(--amber); outline-offset: -3px; }
+.map-key { margin-top: 0.75rem; color: var(--night-ink-2); font-size: var(--step--1); max-width: 28rem; }
 #map-routes { color: var(--night-ink); }
 .combo { position: relative; margin-top: 1.75rem; }
 .combo input {
@@ -215,6 +225,25 @@ p { margin: 0; }
 }
 .bars button:hover { text-decoration: underline; }
 .bars button:focus-visible { outline: 3px solid var(--magenta); }
+.connections { margin-top: 2.25rem; }
+.connections > .note:first-of-type { max-width: 44rem; }
+.stops {
+  list-style: none; margin: 0.75rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); column-gap: 3rem;
+}
+.stops li { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--rule); }
+.stops .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stops .who b { font: 700 var(--step-1)/1 var(--display); margin-right: 0.4rem; }
+.stops .who small { color: var(--ink-2); margin-left: 0.4rem; }
+.stops .via { color: var(--ink-2); font-size: var(--step--1); }
+.stops .via b, .stops .via button { font: 600 1rem var(--display); }
+.stops button {
+  all: unset; cursor: pointer; color: var(--magenta);
+  font: 700 var(--step-1)/1 var(--display); margin-right: 0.4rem;
+}
+.stops .via button { margin-right: 0.15rem; }
+.stops button:hover { text-decoration: underline; }
+.stops button:focus-visible { outline: 3px solid var(--magenta); }
 .note { color: var(--ink-2); margin-top: 0.75rem; font-size: var(--step--1); }
 .source { margin-top: 2rem; color: var(--ink-2); font-size: var(--step--1); max-width: 48rem; }
 

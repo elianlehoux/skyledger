@@ -31,6 +31,7 @@ from typing import Any, Literal
 import duckdb
 import polars as pl
 
+from skyledger import network
 from skyledger.config import Settings
 from skyledger.reference import Reference, fold_expr
 from skyledger.schema import AIRPORT_IATA, AIRPORT_ICAO, TABLES, Market, Service
@@ -480,6 +481,78 @@ class Database:
             ORDER BY {group_by}
         """
         return self._frame(sql, where)
+
+    def legs(
+        self,
+        *,
+        start: Period | None = None,
+        end: Period | None = None,
+        min_passengers: int = network.MIN_PASSENGERS,
+        min_months: int = network.MIN_MONTHS,
+    ) -> pl.DataFrame:
+        """Every leg (origin to destination) flown regularly, one row per direction.
+
+        Without ``start`` and ``end`` each source is read over its own latest 12 months.
+        A leg needs ``min_months`` months with passengers and ``min_passengers`` in all;
+        charter, state, training and other flights not sold to the public are left out.
+        When two sources report the same leg, the one with more passengers is kept
+        (``source_country`` says which).
+        """
+        conditions: list[str] = []
+        params: list[Any] = []
+        ym = "(r.year::INTEGER * 100 + r.month)"
+        if start is not None:
+            conditions.append(f"{ym} >= ?")
+            params.append(period_key(start))
+        if end is not None:
+            conditions.append(f"{ym} <= ?")
+            params.append(period_key(end, end=True))
+        window = " AND ".join(conditions) or network.LATEST_YEAR
+        params += [list(network.NOT_PUBLIC), min_passengers, min_months]
+        return self.query(network.LEGS_SQL.format(window=window), params)
+
+    def places(self) -> pl.DataFrame:
+        """One row per ICAO code: iata, name, city, country, latitude and longitude."""
+        columns = ("iata", "name", "city", "country", "latitude", "longitude")
+        picks = ", ".join(f"arg_min({c}, airport_id) AS {c}" for c in columns)
+        return self.query(
+            f"SELECT icao, {picks} FROM airports WHERE icao IS NOT NULL GROUP BY icao"
+        )
+
+    def connections(
+        self,
+        airport: str,
+        *,
+        start: Period | None = None,
+        end: Period | None = None,
+        min_passengers: int = network.MIN_PASSENGERS,
+        min_months: int = network.MIN_MONTHS,
+    ) -> pl.DataFrame:
+        """Places one stop away from ``airport``, and the hubs that lead there.
+
+        One row per hub and destination, most travelled destinations first. Places reached
+        without a stop are left out (see :meth:`legs` for what counts as a leg). These are
+        monthly statistics, not timetables: both legs were flown, which does not mean the
+        flights meet. ``hub_complete`` is false for a hub outside the covered countries,
+        whose legs are known only to and from covered countries.
+        """
+        icao = self.airport_icao(airport)
+        legs = self.legs(start=start, end=end, min_passengers=min_passengers, min_months=min_months)
+        return network.one_stop(legs, self.places(), [icao])
+
+    def airport_icao(self, airport: str) -> str:
+        """The ICAO code of an airport given by ICAO or IATA."""
+        column, code = self._airport_column(airport, "x")
+        if column == "x_icao":
+            return code
+        found = self.query(
+            "SELECT icao FROM airports WHERE iata = ? AND icao IS NOT NULL "
+            "ORDER BY airport_id LIMIT 1",
+            [code],
+        )
+        if found.is_empty():
+            raise ValueError(f"no airport with IATA code {code}")
+        return str(found.item())
 
 
 _DUCKDB_TYPES: dict[type[pl.DataType], str] = {

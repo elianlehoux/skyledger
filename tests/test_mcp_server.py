@@ -18,7 +18,7 @@ from skyledger.pipeline import coverage
 from skyledger.query import Database
 
 TOOLS = {"list_sources", "route_traffic", "airline_summary", "airport_traffic",
-         "new_routes", "run_sql"}  # fmt: skip
+         "new_routes", "connections", "run_sql"}  # fmt: skip
 
 
 def call(server: MCPServer, name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -136,6 +136,20 @@ def test_new_routes(server: MCPServer, db: Database) -> None:
     assert body["rows"] == min(expected.height, 100) > 0
     assert body["data"][0]["first_period"] >= "2026-01"
     assert "'new' means no traffic between" in body["notes"][0]
+
+
+def test_connections(server: MCPServer, db: Database) -> None:
+    loose = {"min_passengers": 1, "min_months": 1}
+    body = call(server, "connections", {"airport": "GRU", **loose})
+    assert_envelope(body)
+    expected = db.connections("GRU", **loose)
+    assert body["rows"] == min(expected["destination"].n_unique(), 50) > 0
+    first = body["data"][0]
+    assert first["destination"] == expected["destination"][0]
+    assert first["hubs"] == len(expected.filter(destination=first["destination"]))
+    assert {"hub", "first_leg_passengers", "second_leg_passengers"} <= set(first["via"][0])
+    assert body["period"] is not None
+    assert "not timetables" in body["notes"][0]
 
 
 def test_run_sql(server: MCPServer) -> None:

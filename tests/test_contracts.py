@@ -20,6 +20,7 @@ from mcp import Client
 from skyledger.config import Settings
 from skyledger.http import HttpClient
 from skyledger.mcp_server import build_server
+from skyledger.network import CONNECTION_COLUMNS
 from skyledger.query import Database
 from skyledger.reference import Reference
 from skyledger.schema import TABLES, validate
@@ -130,6 +131,12 @@ def test_new_routes_columns(db: Database) -> None:
     }  # fmt: skip
 
 
+def test_connections_columns(db: Database) -> None:
+    frame = db.connections("GRU", min_passengers=1, min_months=1)
+    assert frame.height > 0
+    assert columns(frame) == {name: str(t) for name, t in CONNECTION_COLUMNS.items()}
+
+
 MCP_PARAMETERS = {
     "list_sources": [],
     "route_traffic": ["origin", "destination", "both_directions", "airline", "country",
@@ -138,6 +145,7 @@ MCP_PARAMETERS = {
     "airport_traffic": ["airport", "start", "end", "by", "country", "service", "limit"],
     "new_routes": ["since", "until", "country", "airline", "airport", "service",
                    "by_airline", "limit"],
+    "connections": ["airport", "start", "end", "min_passengers", "min_months", "limit"],
     "run_sql": ["sql", "max_rows"],
 }  # fmt: skip
 
@@ -158,5 +166,6 @@ def test_mcp_tool_parameters(built: Settings) -> None:
         "airline_summary": ["airline"],
         "airport_traffic": ["airport"],
         "new_routes": ["since"],
+        "connections": ["airport"],
         "run_sql": ["sql"],
     }

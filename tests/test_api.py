@@ -26,6 +26,7 @@ def test_module_functions_use_the_configured_folder(built: Settings) -> None:
     assert sky.routes(country="AR", airline="JetSMART").height > 0
     assert sky.airport_traffic("AEP", start="2026-01", end="2026").height > 0
     assert sky.new_routes(since="2026", country="BR").height > 0
+    assert sky.connections("GRU", min_passengers=1, min_months=1).height > 0
     rows = sum(
         s.rows.get("flights", 0) for s in Manifest.load(built.manifest_path).resources.values()
     )

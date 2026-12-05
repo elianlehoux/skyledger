@@ -25,7 +25,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from skyledger import __version__
+from skyledger import __version__, network
 from skyledger.config import Settings
 from skyledger.pipeline import coverage
 from skyledger.query import YM, Database, QueryError, TrafficBy, period_key
@@ -439,6 +439,59 @@ def build_server(
             ] if period else []  # fmt: skip
             return envelope(
                 frame, limit=limit, period=period, tables=["route_monthly"],
+                countries=countries or None, notes=notes,
+            )  # fmt: skip
+
+        result: dict[str, Any] = run(body)
+        return result
+
+    @server.tool(annotations=READ_ONLY)
+    def connections(
+        airport: Annotated[str, Field(description="Departure airport, ICAO (SAEZ) or IATA (EZE).")],
+        start: Start = None,
+        end: End = None,
+        min_passengers: Annotated[
+            int, Field(ge=1, description="Passengers a leg needs over the period.")
+        ] = network.MIN_PASSENGERS,
+        min_months: Annotated[
+            int, Field(ge=1, description="Months with passengers a leg needs.")
+        ] = network.MIN_MONTHS,
+        limit: Limit = 50,
+    ) -> dict[str, Any]:
+        """Places one stop away from an airport: destinations reached by changing planes
+        once, most travelled first, each with its busiest hubs (up to 5) and the passengers
+        on both legs. Places with a direct flight are left out. Without start/end each
+        source's latest 12 months are read."""
+
+        def body() -> dict[str, Any]:
+            pairs = db.connections(
+                airport, start=start, end=end, min_passengers=min_passengers,
+                min_months=min_months,
+            )  # fmt: skip
+            leg = ["hub", "hub_iata", "hub_city", "hub_country", "hub_complete",
+                   "first_leg_passengers", "first_leg_source", "second_leg_passengers",
+                   "second_leg_source"]  # fmt: skip
+            frame = pairs.group_by("destination", maintain_order=True).agg(
+                pl.first("destination_iata", "destination_name", "destination_city",
+                         "destination_country", "hubs"),
+                pl.struct(leg).head(5).alias("via"),
+            )  # fmt: skip
+            period = None if pairs.is_empty() else {
+                "from": str(pairs["period_from"].min()), "to": str(pairs["period_to"].max()),
+            }  # fmt: skip
+            countries = set(pairs["first_leg_source"]) | set(pairs["second_leg_source"])
+            notes = [
+                "monthly statistics, not timetables: both legs were flown in the period, "
+                "which does not mean the flights connect on a given day",
+                "a hub with hub_complete false is outside the covered countries: only its "
+                "legs to and from covered countries are known",
+                f"a leg counts with at least {min_passengers} passengers and {min_months} "
+                "months with traffic; charter, state and training flights are left out; "
+                f"paths through a hub at most {network.MAX_DETOUR:g} times the straight "
+                "distance",
+            ]
+            return envelope(
+                frame, limit=limit, period=period, tables=["route_monthly", "airports"],
                 countries=countries or None, notes=notes,
             )  # fmt: skip
 

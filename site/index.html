@@ -41,6 +41,10 @@
                role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
         <ul id="results" role="listbox" hidden></ul>
       </div>
+      <div class="modes" id="modes" role="group" aria-label="What the map shows" data-i18n-attr="aria-label:modesLabel">
+        <button type="button" data-mode="direct" aria-pressed="true" data-i18n="modeDirect">Direct</button>
+        <button type="button" data-mode="stop" aria-pressed="false" data-i18n="modeStop">One stop</button>
+      </div>
       <p class="map-key"><span data-i18n="mapKey">Each dot is an airport, sized by its passengers over the last 12 months. Pick one to see its routes.</span> <span id="map-routes"></span></p>
     </div>
   </div>
@@ -76,6 +80,13 @@
         <p class="note" id="a-airlines-note" hidden></p>
       </section>
     </div>
+    <section class="connections" aria-labelledby="conn-title">
+      <h3 id="conn-title" data-i18n="connectionsTitle">One stop away</h3>
+      <p class="note" data-i18n="connectionsIntro">Places reached by changing planes once, with the busiest hubs first.</p>
+      <ol class="stops" id="a-connections"></ol>
+      <p class="note" id="a-connections-empty" data-i18n="noStops" hidden>No place one stop away.</p>
+      <p class="note" id="a-connections-partial" data-i18n="partialHub" hidden></p>
+    </section>
     <p class="source" id="a-source"></p>
   </article>
 

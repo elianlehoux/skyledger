@@ -131,6 +131,7 @@ async function showAirport(icao, scroll = true) {
 
   flap($("a-code"), d.iata || d.icao);
   showRoutes(d);
+  renderConnections(d);
   $("a-name").textContent = d.name;
   $("a-place").textContent = [d.city, countryName(d.country), d.iata ? d.icao : null].filter(Boolean).join(", ");
   const who = d.source === "CO" ? t.payingPassengers : t.passengers;
@@ -236,36 +237,59 @@ function drawMap() {
   dotsG.addEventListener("pointerleave", () => { tip.hidden = true; });
 }
 
+let mode = "direct";  // the map shows direct routes, or places one stop away
+
+// A quadratic arc from a to b, bowed to one side like a great circle drawn flat.
+function arc([x0, y0], [x1, y1]) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+  const bow = Math.min(len * 0.22, 260);
+  const cx = (x0 + x1) / 2 + (dy / len) * bow * (dx > 0 ? -1 : 1);
+  const cy = (y0 + y1) / 2 - Math.abs(dx / len) * bow;
+  return `M${x0.toFixed(1)},${y0.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+}
+
 function showRoutes(d) {
   const arcs = map.querySelector(".arcs"), marks = map.querySelector(".marks");
   if (!arcs) return;
-  map.querySelectorAll(".dots .on, .dots .to").forEach((c) => c.classList.remove("on", "to"));
+  map.querySelectorAll(".dots .on, .dots .to, .dots .far").forEach((c) => c.classList.remove("on", "to", "far"));
   const here = airports.find((a) => a[0] === d.icao);
   if (!here || !inMap(here[7], here[8])) { arcs.innerHTML = ""; marks.innerHTML = ""; return; }
-  const [x0, y0] = project(here[7], here[8]);
-  const routes = d.routes.filter((r) => r.pax && inMap(r.lat, r.lon));
-  const max = Math.max(...routes.map((r) => r.pax), 1);
-  arcs.innerHTML = routes.map((r, i) => {
-    const [x1, y1] = project(r.lat, r.lon);
-    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
-    // bow each arc to one side, more for longer routes, like a great circle drawn flat
-    const bow = Math.min(len * 0.22, 260);
-    const cx = (x0 + x1) / 2 + (dy / len) * bow * (dx > 0 ? -1 : 1);
-    const cy = (y0 + y1) / 2 - Math.abs(dx / len) * bow;
-    const w = (0.8 + Math.sqrt(r.pax / max) * 5.2).toFixed(2);
-    return `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}" pathLength="1" style="--w:${w}px;--i:${i}"/>`;
-  }).join("");
-  const codes = new Set(routes.map((r) => r.icao));
+  const p0 = project(here[7], here[8]);
+  let paths, labelled, to, far, key;
+  if (mode === "stop") {
+    // each place by its busiest hub; the first legs to those hubs drawn wider, beneath
+    const stops = d.connections.filter((c) => inMap(c.lat, c.lon) && c.via.length && inMap(c.via[0][2], c.via[0][3]));
+    const hubs = new Map(stops.map((c) => [c.via[0][0], c.via[0]]));
+    paths = [
+      ...[...hubs.values()].map((h, i) => `<path class="leg" d="${arc(p0, project(h[2], h[3]))}" pathLength="1" style="--w:2.4px;--i:${i}"/>`),
+      ...stops.map((c, i) => `<path d="${arc(project(c.via[0][2], c.via[0][3]), project(c.lat, c.lon))}" pathLength="1" style="--w:1.3px;--i:${i + hubs.size}"/>`),
+    ];
+    labelled = stops;
+    to = new Set(hubs.keys());
+    far = new Set(stops.map((c) => c.icao));
+    key = d.connections.length ? t.mapStops(d.iata || d.icao, stops.length, hubs.size) : t.noStops;
+  } else {
+    const routes = d.routes.filter((r) => r.pax && inMap(r.lat, r.lon));
+    const max = Math.max(...routes.map((r) => r.pax), 1);
+    paths = routes.map((r, i) => `<path d="${arc(p0, project(r.lat, r.lon))}" pathLength="1" style="--w:${(0.8 + Math.sqrt(r.pax / max) * 5.2).toFixed(2)}px;--i:${i}"/>`);
+    labelled = routes;
+    to = new Set(routes.map((r) => r.icao));
+    far = new Set();
+    key = t.mapRoutes(d.iata || d.icao, routes.length);
+  }
+  arcs.innerHTML = paths.join("");
   map.querySelectorAll(".dots circle").forEach((c) => {
     if (c.dataset.icao === d.icao) c.classList.add("on");
-    else if (codes.has(c.dataset.icao)) c.classList.add("to");
+    else if (far.has(c.dataset.icao)) c.classList.add("far");
+    else if (to.has(c.dataset.icao)) c.classList.add("to");
   });
-  // labels at a constant screen size, for the busiest destinations that have room
+  // labels at a constant screen size, for the busiest places that have room
   const box = map.getBoundingClientRect();
   const u = box.width ? Math.max(MW / box.width, MH / box.height) : 2;  // map units per pixel
+  const [x0, y0] = p0;
   const placed = [[x0, y0]];
   const labels = [];
-  for (const r of routes) {
+  for (const r of labelled) {
     if (labels.length === 6) break;
     const [x, y] = project(r.lat, r.lon);
     if (placed.some(([px, py]) => Math.abs(px - x) < 44 * u && Math.abs(py - y) < 20 * u)) continue;
@@ -274,7 +298,34 @@ function showRoutes(d) {
   }
   marks.innerHTML = `<circle class="ring" cx="${x0}" cy="${y0}" r="${(12 * u).toFixed(1)}"/>` +
     `<text class="here" x="${(x0 + 12 * u).toFixed(1)}" y="${(y0 - 10 * u).toFixed(1)}" style="font-size:${(22 * u).toFixed(1)}px">${esc(d.iata || d.icao)}</text>${labels.join("")}`;
-  $("map-routes").textContent = t.mapRoutes(d.iata || d.icao, routes.length);
+  $("map-routes").textContent = key;
+}
+
+function setMode(next) {
+  mode = next;
+  for (const b of document.querySelectorAll("#modes button")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+  if (current) showRoutes(current);
+}
+$("modes").addEventListener("click", (e) => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
+
+// ---------- one stop away ----------
+function renderConnections(d) {
+  const hubCode = (h) => {
+    const text = esc(h[1] || h[0]) + (h[4] ? "*" : "");
+    return airports.some((a) => a[0] === h[0])
+      ? `<button type="button" data-icao="${h[0]}" aria-label="${esc(t.open(h[1] || h[0]))}">${text}</button>` : `<b>${text}</b>`;
+  };
+  $("a-connections").innerHTML = d.connections.map((c) => {
+    const code = esc(c.iata || c.icao);
+    const label = airports.some((a) => a[0] === c.icao)
+      ? `<button type="button" data-icao="${c.icao}" aria-label="${esc(t.open(c.city || c.icao))}">${code}</button>` : `<b>${code}</b>`;
+    const shown = c.via.slice(0, 3);
+    return `<li><span class="who">${label}${esc(c.city || "")}<small>${esc(countryName(c.country))}</small></span>
+      <span class="via">${t.via(shown.map(hubCode).join(" "), c.hubs - shown.length)}</span></li>`;
+  }).join("");
+  const partial = d.connections.some((c) => c.via.slice(0, 3).some((h) => h[4]));
+  $("a-connections-empty").hidden = d.connections.length > 0;
+  $("a-connections-partial").hidden = !partial;
 }
 
 // ---------- chart ----------

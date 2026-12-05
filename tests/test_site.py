@@ -38,6 +38,9 @@ def test_site_data_is_written_for_every_country(built: Settings, tmp_path: Path)
     for icao, *_rest in index:
         page = json.loads((out / "airports" / f"{icao}.json").read_text())
         assert page["icao"] == icao and page["months"]
+        for stop in page["connections"]:
+            assert stop["icao"] != icao and stop["via"]
+            assert stop["icao"] not in {r["icao"] for r in page["routes"]}  # no direct ones
         # each airport is read from its own country's source only
         assert page["source"] in countries
 
