@@ -56,6 +56,7 @@ class ResourceOutcome:
     status: Status
     rows: dict[str, int] = field(default_factory=dict)
     error: str | None = None
+    unreachable: bool = False  # the error is a site that did not answer
 
 
 @dataclass(slots=True)
@@ -64,6 +65,7 @@ class SourceReport:
     country: str
     outcomes: list[ResourceOutcome] = field(default_factory=list)
     discovery_errors: list[str] = field(default_factory=list)
+    discovery_unreachable: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -73,6 +75,14 @@ class SourceReport:
     def errors(self) -> list[str]:
         failed = [o.error for o in self.outcomes if o.status == "failed" and o.error]
         return self.discovery_errors + failed
+
+    @property
+    def unreachable(self) -> list[str]:
+        """The errors that are a site that did not answer (a subset of :attr:`errors`)."""
+        failed = [
+            o.error for o in self.outcomes if o.status == "failed" and o.error and o.unreachable
+        ]
+        return self.discovery_unreachable + failed
 
 
 @dataclass(slots=True)
@@ -86,6 +96,15 @@ class UpdateReport:
     @property
     def changed(self) -> bool:
         return any(o.status == "updated" for s in self.sources for o in s.outcomes)
+
+    @property
+    def only_unreachable(self) -> bool:
+        """Something failed, and every failure is a site that did not answer."""
+        return not self.ok and all(len(s.unreachable) == len(s.errors) for s in self.sources)
+
+
+def _unreachable(exc: BaseException) -> bool:
+    return isinstance(exc, DownloadError) and exc.unreachable
 
 
 def _curated_digest() -> str:
@@ -195,7 +214,10 @@ class Pipeline:
                     log.error("%s: discovery failed: %s", dataset.id, exc)
                 else:
                     log.exception("%s: discovery failed", dataset.id)
-                report.discovery_errors.append(f"{dataset.id}: discovery failed: {exc}")
+                message = f"{dataset.id}: discovery failed: {exc}"
+                report.discovery_errors.append(message)
+                if _unreachable(exc):
+                    report.discovery_unreachable.append(message)
         log.info("%s: %d resources published", source.id, len(resources))
         for resource in resources:
             try:
@@ -206,7 +228,9 @@ class Pipeline:
                     str(exc) if str(exc).startswith(resource.key) else f"{resource.key}: {exc}"
                 )
                 log.error("%s", message)
-                outcome = ResourceOutcome(resource.key, "failed", error=message)
+                outcome = ResourceOutcome(
+                    resource.key, "failed", error=message, unreachable=_unreachable(exc)
+                )
             report.outcomes.append(outcome)
         return report
 

@@ -41,7 +41,9 @@ message says `source format changed`, the publisher changed something:
    kind of breakage.
 4. Note it under "Findings" in `docs/sources.md`.
 
-A message such as `HTTP 503` means the site was down: nothing to fix, the next run retries.
+A site that is down (`HTTP 503`, or no answer at all after the retries) opens no issue: the
+run only warns, keeps the source's last good data and retries it the next day. If the site
+stays down, the source falls behind and the `data-stale` issue reports it.
 
 ## Adding a country
 

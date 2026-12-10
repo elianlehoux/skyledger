@@ -42,12 +42,14 @@ def _report_json(report: UpdateReport) -> str:
         {
             "ok": report.ok,
             "changed": report.changed,
+            "only_unreachable": report.only_unreachable,
             "sources": [
                 {
                     "source": s.source,
                     "country": s.country,
                     "ok": s.ok,
                     "errors": s.errors,
+                    "unreachable": s.unreachable,
                     "updated": [o.key for o in s.outcomes if o.status == "updated"],
                     "unchanged": sum(o.status == "unchanged" for o in s.outcomes),
                 }

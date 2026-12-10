@@ -59,11 +59,15 @@ def _issuer_certificates(body: bytes) -> list[x509.Certificate]:
 
 
 class DownloadError(RuntimeError):
-    """A request failed for good (after retries, or with a non-retryable status)."""
+    """A request failed for good (after retries, or with a non-retryable status).
 
-    def __init__(self, url: str, reason: str) -> None:
+    ``unreachable`` is true when the site did not answer, or kept answering with a
+    temporary error, until the retries ran out: the site is down, not changed."""
+
+    def __init__(self, url: str, reason: str, *, unreachable: bool = False) -> None:
         self.url = url
         self.reason = reason
+        self.unreachable = unreachable
         super().__init__(f"{reason} — {url}")
 
 
@@ -193,12 +197,18 @@ class HttpClient:
                 if self._complete_chain(url, exc):
                     continue
                 if attempt == retries:
-                    raise DownloadError(url, f"{type(exc).__name__}: {exc}") from exc
+                    raise DownloadError(
+                        url, f"{type(exc).__name__}: {exc}", unreachable=True
+                    ) from exc
             else:
                 if response.status_code < 400:
                     return response
                 if response.status_code not in RETRY_STATUS or attempt == retries:
-                    raise DownloadError(url, self._blocked_reason(response))
+                    raise DownloadError(
+                        url,
+                        self._blocked_reason(response),
+                        unreachable=response.status_code in RETRY_STATUS,
+                    )
             self._backoff(attempt)
         raise AssertionError("unreachable")
 
@@ -236,7 +246,11 @@ class HttpClient:
                     if response.status_code >= 400:
                         response.read()
                         if response.status_code not in RETRY_STATUS or attempt == retries:
-                            raise DownloadError(url, self._blocked_reason(response))
+                            raise DownloadError(
+                                url,
+                                self._blocked_reason(response),
+                                unreachable=response.status_code in RETRY_STATUS,
+                            )
                     else:
                         with tmp.open("wb") as fh:
                             for chunk in response.iter_bytes(1 << 20):
@@ -249,7 +263,9 @@ class HttpClient:
                 if self._complete_chain(url, exc):
                     continue
                 if attempt == retries:
-                    raise DownloadError(url, f"{type(exc).__name__}: {exc}") from exc
+                    raise DownloadError(
+                        url, f"{type(exc).__name__}: {exc}", unreachable=True
+                    ) from exc
             self._backoff(attempt)
         raise AssertionError("unreachable")
 

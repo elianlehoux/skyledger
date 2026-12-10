@@ -144,6 +144,7 @@ def test_failing_source_does_not_stop_the_others(
     br, ar, *others = report.sources
     assert br.ok and len(br.outcomes) == 5
     assert ar.errors == [f"ar_anac_movements: discovery failed: HTTP 500 — {CKAN_API}"]
+    assert ar.unreachable == ar.errors and report.only_unreachable  # the site is down
     assert all(s.ok for s in others)
     assert set(table(settings, "route_monthly")["source_country"]) == {"BR", "CL", "CO", "EU", "US"}
 
@@ -159,6 +160,7 @@ def test_format_change_fails_cleanly_and_keeps_last_good_data(
     assert not report.ok
     (error,) = report.sources[0].errors
     assert error.startswith("br_anac_stats/2026: source format changed")
+    assert report.sources[0].unreachable == [] and not report.only_unreachable
     assert "missing column 'ASSENTOS'" in error
     assert file_shas(settings) == good  # nothing written, nothing deleted
     for rel, sha in good.items():
