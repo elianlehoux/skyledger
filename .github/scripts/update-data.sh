@@ -7,6 +7,8 @@
 # 4. If a source has fallen behind its usual publication lag, open an issue (closed again
 #    once it catches up); this does not fail the run.
 # 5. If a source or the check failed, open (or comment on) an issue and exit non-zero.
+#    A source whose site did not answer is only a warning: it keeps its last good data,
+#    the next run retries it, and step 4 reports it if it stays down.
 #
 # Environment: SKYLEDGER_DATA_DIR, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL and
 # GITHUB_RUN_ID (set by Actions); MIN_YEAR (optional, digits only); SKIP_PREBUILT=1 to
@@ -104,6 +106,14 @@ fi
 endlog
 
 if [[ "$update_ok" == true && "$check_ok" == true ]]; then
+  exit 0
+fi
+
+if [[ "$check_ok" == true && -f "$WORK/update.json" ]] \
+  && [[ "$(jq -r .only_unreachable "$WORK/update.json")" == true ]]; then
+  jq -r '.sources[].unreachable[]' "$WORK/update.json" | while IFS= read -r line; do
+    echo "::warning::A site did not answer; its last data is kept and the next run retries it: $line"
+  done
   exit 0
 fi
 

@@ -41,16 +41,19 @@ def test_retries_transient_errors(settings: Settings, tmp_path: Path) -> None:
 
 
 def test_gives_up_after_the_configured_retries(settings: Settings, tmp_path: Path) -> None:
-    with pytest.raises(DownloadError, match="HTTP 503"):
+    with pytest.raises(DownloadError, match="HTTP 503") as down:
         client(settings, [status(503), status(503)]).download(URL, tmp_path / "x.csv")
-    with pytest.raises(DownloadError, match="ConnectError"):
+    assert down.value.unreachable
+    with pytest.raises(DownloadError, match="ConnectError") as silent:
         client(settings, [broken, broken]).get_text(URL)
+    assert silent.value.unreachable
     assert not list(tmp_path.iterdir())  # no partial file left behind
 
 
 def test_client_errors_are_not_retried(settings: Settings) -> None:
-    with pytest.raises(DownloadError, match="HTTP 404"):
+    with pytest.raises(DownloadError, match="HTTP 404") as missing:
         client(settings, [status(404)]).get_text(URL)
+    assert not missing.value.unreachable  # a page that is gone is a change, not an outage
 
 
 def test_anti_bot_challenge_is_named(settings: Settings) -> None:
